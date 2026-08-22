@@ -3,8 +3,9 @@
 Split a bill across a group, track who front-paid what, and get the shortest
 list of payments that settles everyone up.
 
-**Status:** Active — v1 built and verified locally 2026-08-23. Not deployed yet.
-**Target:** No fixed date. Side project.
+- **Live:** https://chip-in--main.adreyes018.deno.net
+- **Status:** Active — v1 deployed to Deno Deploy 2026-08-23.
+- **Target:** No fixed date. Side project.
 
 ## Why It Matters
 

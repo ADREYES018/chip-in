@@ -1,5 +1,6 @@
 import { HttpError } from "fresh";
 import { define } from "../utils.ts";
+import ForgetMissingGroup from "../islands/ForgetMissingGroup.tsx";
 
 export default define.page(function ErrorPage({ error }) {
   const notFound = error instanceof HttpError && error.status === 404;
@@ -15,6 +16,7 @@ export default define.page(function ErrorPage({ error }) {
           : "Try again in a moment."}
       </p>
       <a href="/" class="btn btn-primary mt-6">Start a group</a>
+      {notFound && <ForgetMissingGroup />}
     </main>
   );
 });
