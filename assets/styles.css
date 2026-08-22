@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+/*
+ * Chip In design tokens.
+ *
+ * Structure borrowed from the Duolingo system (flat fills, chunky 2px borders,
+ * 12px radius, zero shadows) with a "Mint + Ink" palette instead of Duolingo
+ * green, so the app reads as money rather than as a language course.
+ *
+ * Tailwind v4 @theme: each namespaced variable generates its own utilities,
+ * e.g. --color-positive -> bg-positive, text-positive, border-positive.
+ */
+@theme {
+  --color-positive: #00b894;
+  --color-positive-soft: #d9f7ef;
+  --color-negative: #ff6b6b;
+  --color-negative-soft: #ffe8e8;
+  --color-accent: #4c6ef5;
+  --color-accent-press: #3b5bdb;
+  --color-accent-soft: #e8edfe;
+  --color-text: #1a2332;
+  --color-muted: #7b8794;
+  --color-canvas: #fbfcfd;
+  --color-surface: #ffffff;
+  --color-border: #dde3ea;
+
+  --font-sans: Nunito, ui-sans-serif, system-ui, sans-serif;
+
+  --radius-chip: 12px;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+}
+
+@layer components {
+  /* Flat card. No shadow anywhere in this system, by design. */
+  .card {
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-chip);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-chip);
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.053em;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .btn-primary {
+    background-color: var(--color-accent);
+    color: #ffffff;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-press);
+  }
+
+  .btn-primary:disabled {
+    background-color: var(--color-border);
+    color: var(--color-muted);
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background-color: var(--color-surface);
+    color: var(--color-accent);
+    border-color: var(--color-border);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-accent);
+  }
+
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--color-muted);
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--color-negative);
+  }
+
+  .input {
+    width: 100%;
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-chip);
+    padding: 12px 14px;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .input::placeholder {
+    color: var(--color-muted);
+    font-weight: 600;
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: var(--color-accent);
+  }
+
+  .label {
+    display: block;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.053em;
+    color: var(--color-muted);
+    margin-bottom: 6px;
+  }
+
+  /* Selectable person chip, used for "who paid" and "split between". */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-chip);
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 700;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+
+  .chip-on {
+    background-color: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* Floating pill nav. Detached from the viewport edge and centred, so it
+     reads as an object sitting above the page rather than a browser chrome
+     bar. Capped to the 480px content column so it lines up on desktop. */
+  .tabbar {
+    position: fixed;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 32px);
+    max-width: 420px;
+    display: flex;
+    gap: 4px;
+    padding: 6px;
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+  }
+
+  .tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 8px 4px 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    text-decoration: none;
+    border-radius: 999px;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .tab-on {
+    color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+  }
+
+  /* Bottom padding on scrollable page content so .tabbar never covers the
+     last row. */
+  .has-tabbar {
+    /* Clears the floating pill: its own height, plus the 16px it sits above
+       the viewport edge, plus room to breathe underneath the last card. */
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Square icon-only button, e.g. copy-to-clipboard. */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-chip);
+    background-color: var(--color-surface);
+    color: var(--color-accent);
+    cursor: pointer;
+  }
+
+  .icon-btn:hover {
+    border-color: var(--color-accent);
+  }
+
+  /* <details> styled as a card for the expense list. The browser's native
+     disclosure triangle is replaced with a rotating chevron built from the
+     summary marker so it stays flat, no image assets. */
+  .details-card > .details-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 14px 40px 14px 16px;
+    position: relative;
+  }
+
+  .details-card > .details-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .details-card > .details-summary::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--color-muted);
+    border-bottom: 2px solid var(--color-muted);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform 0.12s ease;
+  }
+
+  .details-card[open] > .details-summary::after {
+    transform: translateY(-30%) rotate(-135deg);
+  }
+
+  .details-card > .details-body {
+    padding: 0 16px 16px;
+    border-top: 2px solid var(--color-border);
+    padding-top: 12px;
+  }
+}
