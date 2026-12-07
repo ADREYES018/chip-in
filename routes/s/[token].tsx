@@ -3,15 +3,13 @@ import { define } from "../../utils.ts";
 import { getGroupByShareToken } from "../../lib/db.ts";
 import { applyAction } from "../../lib/actions.ts";
 import { formatAed } from "../../lib/money.ts";
-import Balances from "../../components/Balances.tsx";
-import ExpenseList from "../../components/ExpenseList.tsx";
 import TabBar, { type Tab } from "../../components/TabBar.tsx";
 import Logo from "../../components/Logo.tsx";
-import SettledList from "../../components/SettledList.tsx";
-import ExpenseForm from "../../islands/ExpenseForm.tsx";
+import BillsPanel from "../../components/BillsPanel.tsx";
+import Receipts from "../../components/Receipts.tsx";
 
 // No People tab: managing people is owner-only.
-const TABS: Tab[] = ["balances", "expenses"];
+const TABS: Tab[] = ["balances", "receipts"];
 
 function readTab(url: string): Tab {
   const raw = new URL(url).searchParams.get("tab");
@@ -23,7 +21,13 @@ export const handler = define.handlers({
     const group = await getGroupByShareToken(ctx.params.token);
     if (!group) throw new HttpError(404);
     ctx.state.title = group.name;
-    return page({ group, tab: readTab(ctx.req.url) });
+    const url = new URL(ctx.req.url);
+    return page({
+      group,
+      tab: readTab(ctx.req.url),
+      origin: url.origin,
+      personId: url.searchParams.get("person"),
+    });
   },
 
   async POST(ctx) {
@@ -47,7 +51,7 @@ export const handler = define.handlers({
 });
 
 export default define.page<typeof handler>(function SharedView({ data }) {
-  const { group, tab } = data;
+  const { group, tab, origin, personId } = data;
   const total = group.expenses.reduce((sum, e) => sum + e.amountFils, 0);
   const base = `/s/${group.shareToken}`;
 
@@ -63,41 +67,21 @@ export default define.page<typeof handler>(function SharedView({ data }) {
         </header>
 
         {tab === "balances" && (
-          <section>
-            <h2 class="mb-3 text-[19px]">Who owes who</h2>
-            <Balances
-              group={group}
-              lookupKey={group.shareToken}
-              canSettle={false}
-            />
-            <SettledList group={group} canUndo={false} />
-          </section>
+          <BillsPanel
+            group={group}
+            basePath={base}
+            lookupKey={group.shareToken}
+            owner={false}
+          />
         )}
 
-        {tab === "expenses" && (
-          <section>
-            <h2 class="mb-3 text-[19px]">Expenses</h2>
-            <ExpenseList
-              expenses={group.expenses}
-              people={group.people}
-              canDelete={false}
-            />
-            {group.people.length > 0 && (
-              <details class="card mt-3 p-4">
-                <summary class="cursor-pointer text-[15px] font-extrabold text-accent">
-                  Add an expense you paid for
-                </summary>
-                <div class="mt-4">
-                  <ExpenseForm
-                    people={group.people.map((p) => ({
-                      id: p.id,
-                      name: p.name,
-                    }))}
-                  />
-                </div>
-              </details>
-            )}
-          </section>
+        {tab === "receipts" && (
+          <Receipts
+            group={group}
+            basePath={base}
+            origin={origin}
+            personId={personId}
+          />
         )}
       </main>
 

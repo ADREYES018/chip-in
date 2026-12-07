@@ -1,4 +1,6 @@
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertStringIncludes } from "@std/assert";
+import type { Group } from "./types.ts";
+import { receiptText } from "../components/receipt.ts";
 
 /**
  * Guards against a bug that has now appeared twice: island props are
@@ -42,7 +44,12 @@ Deno.test("no route hands group.people straight to an island", async () => {
   // Server components in components/ render on the server and their props are
   // never serialized, so passing them the full Person is fine. Only islands
   // are a problem, so resolve which imported names are islands first.
-  for (const [path, src] of await readAll(ROUTES)) {
+  // components/ is checked too, because some of them render islands.
+  const sources = [
+    ...await readAll(ROUTES),
+    ...await readAll("components"),
+  ];
+  for (const [path, src] of sources) {
     const islandNames = [...src.matchAll(
       /import\s+(\w+)\s+from\s+"[^"]*islands\/\w+\.tsx"/g,
     )].map((m) => m[1]);
@@ -60,4 +67,42 @@ Deno.test("no route hands group.people straight to an island", async () => {
       );
     }
   }
+});
+
+Deno.test("copied receipt text has the share link, no secrets", () => {
+  const iban = "AE070331234567890123456";
+  const person = (id: string, name: string) => ({
+    id,
+    name,
+    iban,
+    accountName: "Secret Account",
+  });
+  const group: Group = {
+    id: "owner-secret-id",
+    shareToken: "share-token",
+    name: "Trip",
+    people: [person("a", "Ana"), person("b", "Ben")],
+    expenses: [{
+      id: "e",
+      description: "Dinner",
+      amountFils: 1000,
+      paidBy: "a",
+      sharedBy: ["a", "b"],
+      createdAt: 0,
+    }],
+    settlements: [],
+    createdAt: 0,
+  };
+
+  for (const id of ["a", "b"]) {
+    const text = receiptText(group, id, "https://example.test");
+    assertStringIncludes(text, "https://example.test/s/share-token");
+    assertEquals(text.includes(group.id), false);
+    assertEquals(text.includes(iban), false);
+    assertEquals(text.includes("Secret Account"), false);
+  }
+  assertStringIncludes(
+    receiptText(group, "b", "https://example.test"),
+    "Still owes Ana: AED 5.00",
+  );
 });

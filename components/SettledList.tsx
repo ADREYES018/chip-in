@@ -3,7 +3,7 @@ import { formatAed } from "../lib/money.ts";
 
 /**
  * Payments already made. Shown under the outstanding balances so settling is
- * visibly reversible — a mis-tap on "Mark as paid" is undone here rather than
+ * visibly reversible: a mis-tap on "Mark paid" is undone here rather than
  * being a silent, permanent adjustment to what everyone owes.
  */
 export default function SettledList(
@@ -15,15 +15,13 @@ export default function SettledList(
     group.people.find((p) => p.id === id)?.name ?? "someone";
 
   return (
-    <details class="mt-6">
-      <summary class="cursor-pointer text-[13px] font-extrabold uppercase tracking-wider text-muted">
-        Settled ({group.settlements.length})
-      </summary>
-      <div class="mt-3 flex flex-col gap-2">
+    <div class="mt-5">
+      <h3 class="label">Already paid ({group.settlements.length})</h3>
+      <div class="flex flex-col gap-2">
         {group.settlements.slice().reverse().map((s) => (
           <div
             key={s.id}
-            class="card flex items-center justify-between gap-3 px-4 py-3"
+            class="card flex min-h-[52px] items-center justify-between gap-3 py-1 pr-2 pl-4"
           >
             <p class="min-w-0 truncate text-[15px] font-bold text-muted">
               {nameOf(s.fromPersonId)} paid {nameOf(s.toPersonId)}
@@ -45,6 +43,6 @@ export default function SettledList(
           </div>
         ))}
       </div>
-    </details>
+    </div>
   );
 }
