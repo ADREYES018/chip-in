@@ -61,5 +61,10 @@
     "types": [
       "vite/client"
     ]
+  },
+  "deploy": {
+    "org": "adreyes018",
+    "app": "chip-in"
   }
 }
+

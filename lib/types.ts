@@ -1,18 +1,58 @@
+export type Surface = "owner" | "share";
+
 export interface Person {
   id: string;
   name: string;
   iban: string | null;
   accountName: string | null;
+  /** Preset face "01".."96" (lib/avatars.ts). Absent means show initials. */
+  avatar?: string;
+  /** Server-only 32-char hex per-group device hash. Never send to islands/HTML. */
+  claimHash?: string;
+}
+
+import type { Category } from "./categories.ts";
+
+/** Absent on a stored expense means "equal". */
+export type SplitMode = "equal" | "items" | "percent" | "shares" | "exact";
+
+export interface ExpenseItem {
+  id: string;
+  name: string;
+  amountFils: number;
+  sharedBy: string[];
+}
+
+export interface Adjustment {
+  kind: "tax" | "service" | "tip" | "discount";
+  mode: "percent" | "amount";
+  /** As entered: basis points for percent, fils for amount. */
+  value: number;
+  /**
+   * Resolved size in fils, never negative (discount subtracts). Frozen at entry
+   * so the pre-adjustment subtotal is recoverable from amountFils.
+   */
+  fils: number;
 }
 
 export interface Expense {
   id: string;
   description: string;
-  /** Integer fils (AED minor units). Never a float. */
+  /** Final total, adjustments included. Integer fils, never a float. */
   amountFils: number;
   paidBy: string;
-  /** Person ids the cost is split equally across. */
+  /** Every participating person id, whatever the split mode. */
   sharedBy: string[];
+  splitMode?: SplitMode;
+  /** Items mode only. */
+  items?: ExpenseItem[];
+  /** Per person id: basis points (percent), share count, or fils (exact). */
+  weights?: Record<string, number>;
+  adjustments?: Adjustment[];
+  /** Server-only 32-char hex per-group device hash of who created this bill. */
+  createdByHash?: string;
+  /** Absent when none was picked. */
+  category?: Category;
   createdAt: number;
 }
 
@@ -53,4 +93,4 @@ export interface Group {
  * Island props are serialized into the page HTML, so anything passed to one is
  * public. Pass this, never Person, unless the island genuinely needs the rest.
  */
-export type PersonRef = Pick<Person, "id" | "name">;
+export type PersonRef = Pick<Person, "id" | "name" | "avatar">;

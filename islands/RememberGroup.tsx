@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 
 const KEY = "chip-in.groups";
-const LIMIT = 20;
+const LIMIT = 30; // matches the cap in /api/summary
 
 /**
  * Records this group on the device so the home page can link back to it.
@@ -10,7 +10,7 @@ const LIMIT = 20;
  * gone forever, so opening one is treated as intent to remember it.
  */
 export default function RememberGroup(
-  { id, name }: { id: string; name: string },
+  { id, name, meId }: { id: string; name: string; meId?: string | null },
 ) {
   useEffect(() => {
     try {
@@ -22,11 +22,16 @@ export default function RememberGroup(
       const next = [{ id, name }, ...existing.filter((g) => g.id !== id)]
         .slice(0, LIMIT);
       localStorage.setItem(KEY, JSON.stringify(next));
+      if (typeof meId === "string" && meId.length > 0) {
+        localStorage.setItem(`chip-in.me.${id}`, meId);
+      } else if (meId === null) {
+        localStorage.removeItem(`chip-in.me.${id}`);
+      }
     } catch {
       // Private browsing or storage disabled. The app still works; the group
       // just will not appear on the home page.
     }
-  }, [id, name]);
+  }, [id, name, meId]);
 
   return null;
 }

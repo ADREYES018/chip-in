@@ -1,35 +1,100 @@
 @import "tailwindcss";
 
 /*
- * Chip In design tokens.
+ * Chip In design tokens. This is the only place colours are written down: use
+ * the variables, or the utilities Tailwind makes from them (--color-surface ->
+ * bg-surface, text-surface, border-surface). Never white, black or hex.
  *
- * Structure borrowed from the Duolingo system (flat fills, chunky 2px borders,
- * 12px radius, zero shadows) with a "Mint + Ink" palette instead of Duolingo
- * green, so the app reads as money rather than as a language course.
- *
- * Tailwind v4 @theme: each namespaced variable generates its own utilities,
- * e.g. --color-positive -> bg-positive, text-positive, border-positive.
+ * Light values here, dark values below. data-theme is set on <html> before
+ * first paint by the script in routes/_app.tsx (lib/theme.ts).
  */
-@theme {
-  --color-positive: #00b894;
-  --color-positive-soft: #d9f7ef;
-  --color-negative: #ff6b6b;
-  --color-negative-soft: #ffe8e8;
-  --color-accent: #4c6ef5;
-  --color-accent-press: #3b5bdb;
-  --color-accent-soft: #e8edfe;
-  --color-text: #1a2332;
-  --color-muted: #7b8794;
-  --color-canvas: #fbfcfd;
+@theme static {
+  --color-canvas: #f4f6f5;
   --color-surface: #ffffff;
-  --color-border: #dde3ea;
+  --color-raised: #ffffff;
+  --color-text: #101820;
+  --color-muted: #5f6b66;
+  --color-border: #e8ecea;
+
+  /* green and coral are fills and graphics. For small text use the -ink. */
+  --color-green: #0ba360;
+  --color-green-press: #088a50;
+  --color-green-soft: #e6f7ee;
+  --color-green-ink: #067343;
+  /* on-green: large bold text only. on-green-strong: any size. */
+  --color-on-green: #ffffff;
+  --color-on-green-strong: #101820;
+  --color-coral: #e5533d;
+  --color-coral-soft: #fdebe7;
+  --color-coral-ink: #b3382a;
+
+  --color-header: #101820;
+  --color-on-header: #ffffff;
+  --color-on-header-muted: #b7c2bd;
+
+  /* Cream and its text stay the same in both themes. */
+  --color-cream: #faebda;
+  --color-on-cream: #101820;
+
+  --color-tile-1: #faebda;
+  --color-tile-2: #e6f7ee;
+  --color-tile-3: #fdebe7;
+  --color-tile-4: #e8eefb;
+
+  /* Older names, still used by pages. All text-safe. */
+  --color-accent: var(--color-green-ink);
+  --color-accent-press: #055a34;
+  --color-accent-soft: var(--color-green-soft);
+  --color-on-accent: #ffffff;
+  --color-positive: var(--color-green-ink);
+  --color-positive-soft: var(--color-green-soft);
+  --color-negative: var(--color-coral-ink);
+  --color-negative-soft: var(--color-coral-soft);
+
+  --shadow-card: 0 8px 24px -12px rgb(16 24 32 / 0.14);
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+  --compact-bar-h: 52px;
 
   --font-sans: Nunito, ui-sans-serif, system-ui, sans-serif;
 
   --radius-chip: 12px;
+  --radius-card: 20px;
+}
+
+/* Dark: raised surfaces and hairlines, no shadows. */
+:root[data-theme="dark"] {
+  --color-canvas: #0b1116;
+  --color-surface: #151e26;
+  --color-raised: #1e2933;
+  --color-text: #f1f5f3;
+  --color-muted: #9daba4;
+  --color-border: #2a363f;
+
+  --color-green-soft: #10301f;
+  --color-green-ink: #4fd695;
+  --color-coral-soft: #3a1d1a;
+  --color-coral-ink: #ff8f7c;
+
+  --color-header: #1a252e;
+  --color-on-header: #f1f5f3;
+  --color-on-header-muted: #9daba4;
+
+  --color-tile-1: #33291c;
+  --color-tile-2: #10301f;
+  --color-tile-3: #3a1d1a;
+  --color-tile-4: #1b2640;
+
+  --color-accent-press: #7be3b0;
+  --color-on-accent: #07140e;
+
+  --shadow-card: 0 0 #0000;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
     background-color: var(--color-canvas);
     color: var(--color-text);
@@ -46,11 +111,12 @@
 }
 
 @layer components {
-  /* Flat card. No shadow anywhere in this system, by design. */
+  /* Soft card. --shadow-card is the only shadow, and is off in dark. */
   .card {
     background-color: var(--color-surface);
-    border: 2px solid var(--color-border);
-    border-radius: var(--radius-chip);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
   }
 
   .btn {
@@ -58,24 +124,25 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    border-radius: var(--radius-chip);
-    padding: 12px 16px;
+    min-height: 44px;
+    border-radius: 999px;
+    padding: 12px 20px;
     font-size: 15px;
     font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.053em;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     cursor: pointer;
-    transition: background-color 0.12s ease, color 0.12s ease;
   }
 
+  /* 19px bold counts as large text, which white on green needs. */
   .btn-primary {
-    background-color: var(--color-accent);
-    color: #ffffff;
+    min-height: 52px;
+    font-size: 19px;
+    background-color: var(--color-green);
+    color: var(--color-on-green);
   }
 
   .btn-primary:hover:not(:disabled) {
-    background-color: var(--color-accent-press);
+    background-color: var(--color-green-press);
   }
 
   .btn-primary:disabled {
@@ -107,7 +174,7 @@
 
   .input {
     width: 100%;
-    background-color: var(--color-surface);
+    background-color: var(--color-raised);
     border: 2px solid var(--color-border);
     border-radius: var(--radius-chip);
     padding: 12px 14px;
@@ -140,11 +207,12 @@
   /* Selectable person chip, used for "who paid" and "split between". */
   .chip {
     display: inline-flex;
+    min-height: 44px;
     align-items: center;
     gap: 6px;
     border: 2px solid var(--color-border);
-    border-radius: var(--radius-chip);
-    padding: 8px 12px;
+    border-radius: 999px;
+    padding: 8px 14px;
     font-size: 15px;
     font-weight: 700;
     background-color: var(--color-surface);
@@ -158,6 +226,265 @@
     background-color: var(--color-accent-soft);
     border-color: var(--color-accent);
     color: var(--color-accent);
+  }
+
+  .chip:focus-within,
+  .btn:focus-visible,
+  .seg-btn:focus-visible,
+  .who:focus-visible,
+  .strip-item:focus-visible,
+  .icon-btn:focus-visible,
+  .tabs-item:focus-visible,
+  .quick-action:focus-visible,
+  .fab:focus-visible,
+  .tile:focus-visible,
+  .tile:focus-within {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* Split type and percent/AED switches: one bordered track. */
+  .seg {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background-color: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-chip);
+  }
+
+  .seg-btn {
+    flex: 1;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--color-muted);
+    cursor: pointer;
+  }
+
+  .seg-btn[aria-pressed="true"] {
+    background-color: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+
+  /* Tap a person's initials to put them on an item. */
+  .who {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 6px;
+    border: 2px solid var(--color-border);
+    border-radius: 999px;
+    background-color: var(--color-surface);
+    color: var(--color-muted);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .who[aria-pressed="true"] {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-accent);
+  }
+
+  /* A focused field must not end up hidden behind the save bar. */
+  html:has(.save-bar) {
+    scroll-padding-bottom: 130px;
+  }
+
+  /* Save stays in reach while the bill gets long. */
+  .save-bar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -20px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--color-canvas);
+    border-top: 2px solid var(--color-border);
+  }
+
+  /* "+ Add bill" stays above the tab bar, on a solid band so the list
+     does not show through around it. */
+  .add-bar {
+    position: sticky;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    margin: 16px -20px 0;
+    padding: 12px 20px;
+    background-color: var(--color-canvas);
+    border-top: 2px solid var(--color-border);
+  }
+
+  /* Carries the band down behind the floating tab bar. */
+  .add-bar::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    height: calc(88px + env(safe-area-inset-bottom, 0px));
+    background-color: var(--color-canvas);
+  }
+
+  /* Horizontal row of people on the Receipts tab. */
+  .strip {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 8px 6px;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .strip[data-fade="right"] {
+    mask-image: linear-gradient(
+      to right,
+      black 0,
+      black calc(100% - 28px),
+      transparent 100%
+    );
+  }
+
+  .strip[data-fade="left"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 28px,
+      black 100%
+    );
+  }
+
+  .strip[data-fade="both"] {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 24px,
+      black calc(100% - 24px),
+      transparent 100%
+    );
+  }
+
+  .strip-sticky {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background-color: color-mix(in srgb, var(--color-canvas) 90%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--color-border);
+    transition:
+      top 220ms var(--ease-snap),
+      box-shadow 220ms var(--ease-snap);
+  }
+
+  :root[data-header-scrolled="1"] .strip-sticky {
+    top: var(--compact-bar-h);
+  }
+
+  .strip-item {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 64px;
+    border-radius: var(--radius-chip);
+    color: var(--color-muted);
+    scroll-snap-align: center;
+    transition:
+      transform 180ms var(--ease-snap),
+      color 150ms var(--ease-snap);
+  }
+
+  .strip-item:active {
+    transform: scale(0.94);
+  }
+
+  /* Face or initials. 40px, or add .avatar-32 / .avatar-96. */
+  .avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border-radius: 999px;
+    background-color: var(--color-cream);
+    color: var(--color-on-cream);
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .avatar-32 {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .avatar-96 {
+    width: 96px;
+    height: 96px;
+    font-size: 32px;
+  }
+
+  .strip-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .strip-item[aria-current="page"] {
+    color: var(--color-accent);
+  }
+
+  .strip-item .avatar {
+    transition: transform 180ms var(--ease-snap);
+  }
+
+  .strip-item[aria-current="page"] .avatar {
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    outline: 3px solid var(--color-green);
+    outline-offset: 2px;
+    transform: scale(1.06);
+  }
+
+  .receipt-block {
+    margin-top: 12px;
+    padding: 12px 16px 0;
+    border-top: 2px dashed var(--color-border);
+  }
+
+  .receipt-block:last-child {
+    padding-bottom: 16px;
   }
 
   .mono {
@@ -178,9 +505,11 @@
     display: flex;
     gap: 4px;
     padding: 6px;
-    background-color: var(--color-surface);
-    border: 2px solid var(--color-border);
+    background-color: color-mix(in srgb, var(--color-raised) 92%, transparent);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--color-border);
     border-radius: 999px;
+    box-shadow: var(--shadow-card);
   }
 
   .tab {
@@ -218,8 +547,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: 2px solid var(--color-border);
     border-radius: var(--radius-chip);
     background-color: var(--color-surface);
@@ -234,6 +563,20 @@
   /* <details> styled as a card for the expense list. The browser's native
      disclosure triangle is replaced with a rotating chevron built from the
      summary marker so it stays flat, no image assets. */
+  .details-card {
+    transition:
+      border-color 180ms var(--ease-snap),
+      box-shadow 180ms var(--ease-snap);
+  }
+
+  .details-card[open] {
+    border-color: color-mix(
+      in srgb,
+      var(--color-accent) 40%,
+      var(--color-border)
+    );
+  }
+
   .details-card > .details-summary {
     list-style: none;
     cursor: pointer;
@@ -255,7 +598,7 @@
     border-right: 2px solid var(--color-muted);
     border-bottom: 2px solid var(--color-muted);
     transform: translateY(-70%) rotate(45deg);
-    transition: transform 0.12s ease;
+    transition: transform 220ms var(--ease-snap);
   }
 
   .details-card[open] > .details-summary::after {
@@ -266,5 +609,455 @@
     padding: 0 16px 16px;
     border-top: 2px solid var(--color-border);
     padding-top: 12px;
+  }
+
+  .details-card[open] > .details-body {
+    animation: slide-in 200ms var(--ease-snap);
+  }
+
+  /* Dark page header. Follow it with .overlap to pull a card up into it. */
+  .ink-header {
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 56px;
+    background-color: var(--color-header);
+    color: var(--color-on-header);
+    border-bottom: 1px solid var(--color-border);
+    border-radius: 0 0 28px 28px;
+  }
+
+  .ink-header .back-link {
+    color: var(--color-on-header);
+  }
+
+  .ink-header :focus-visible {
+    outline: 2px solid var(--color-on-header);
+    outline-offset: 2px;
+  }
+
+  .compact-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    min-height: var(--compact-bar-h);
+    background-color: color-mix(in srgb, var(--color-header) 92%, transparent);
+    backdrop-filter: blur(12px);
+    color: var(--color-on-header);
+    border-bottom: 1px solid var(--color-border);
+    opacity: 0;
+    transform: translateY(-100%);
+    pointer-events: none;
+    transition:
+      opacity 220ms var(--ease-snap),
+      transform 220ms var(--ease-snap);
+  }
+
+  :root[data-header-scrolled="1"] .compact-bar {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .overlap {
+    position: relative;
+    margin-top: -40px;
+  }
+
+  .balance-card {
+    padding: 20px;
+    background-color: var(--color-green);
+    color: var(--color-on-green-strong);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Row of round actions: .quick-action > .quick-action-icon + label. */
+  .quick-actions {
+    display: flex;
+    justify-content: space-around;
+    gap: 12px;
+  }
+
+  .quick-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 64px;
+    border-radius: var(--radius-chip);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .quick-action-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background-color: var(--color-surface);
+    color: var(--color-accent);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Receipt as a ticket. Put .ticket-cut between sections for the notched
+     perforation. Notches take the page colour: set --ticket-bg if the ticket
+     sits on something else. Do not add overflow-hidden. */
+  .ticket {
+    position: relative;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ticket-cut {
+    position: relative;
+    margin: 16px 0;
+    border-top: 2px dashed var(--color-border);
+  }
+
+  .ticket-cut::before,
+  .ticket-cut::after {
+    content: "";
+    position: absolute;
+    top: -11px;
+    width: 20px;
+    height: 20px;
+    background-color: var(--ticket-bg, var(--color-canvas));
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+  }
+
+  .ticket-cut::before {
+    left: -11px;
+    clip-path: inset(0 0 0 50%);
+  }
+
+  .ticket-cut::after {
+    right: -11px;
+    clip-path: inset(0 50% 0 0);
+  }
+
+  /* <span class="success-tick anim-tick"><svg viewBox="0 0 24 24">
+     <path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" /></svg></span> */
+  .success-tick {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background-color: var(--color-green);
+    color: var(--color-on-green);
+    border-radius: 999px;
+  }
+
+  .success-tick svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .success-tick path {
+    stroke-dasharray: 1;
+  }
+
+  /* Filter tabs (Recent / Unfinished / Completed). Not the bottom .tabbar. */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+  }
+
+  .tabs-item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 8px;
+    color: var(--color-muted);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .tabs-item[aria-current="page"],
+  .tabs-item[aria-selected="true"],
+  .tabs-item[aria-pressed="true"] {
+    background-color: var(--color-text);
+    color: var(--color-canvas);
+  }
+
+  /* Pastel person tile. Selected via aria-pressed or a checked input inside. */
+  .tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    background-color: var(--color-tile-1);
+    color: var(--color-text);
+    border: 2px solid transparent;
+    border-radius: var(--radius-card);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .tile:nth-child(4n + 2) {
+    background-color: var(--color-tile-2);
+  }
+
+  .tile:nth-child(4n + 3) {
+    background-color: var(--color-tile-3);
+  }
+
+  .tile:nth-child(4n + 4) {
+    background-color: var(--color-tile-4);
+  }
+
+  .tile[aria-pressed="true"],
+  .tile:has(input:checked) {
+    border-color: var(--color-green);
+  }
+
+  .check-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background-color: var(--color-green);
+    color: var(--color-on-green);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .tile[aria-pressed="true"] .check-badge,
+  .tile:has(input:checked) .check-badge {
+    display: flex;
+  }
+
+  /* Round floating action. Inside .tabbar it rides above the bar. */
+  .fab {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    background-color: var(--color-green);
+    color: var(--color-on-green);
+    border-radius: 999px;
+    box-shadow: var(--shadow-card);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .tabbar .fab {
+    margin-top: -24px;
+  }
+
+  .avatar-stack {
+    display: inline-flex;
+  }
+
+  .avatar-stack .avatar {
+    box-sizing: content-box;
+    border: 2px solid var(--color-surface);
+  }
+
+  .avatar-stack .avatar + .avatar {
+    margin-left: -10px;
+  }
+
+  .progress-ring {
+    flex: none;
+  }
+
+  .progress-ring circle {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .ring-track {
+    stroke: var(--color-border);
+  }
+
+  .ring-value {
+    stroke: var(--color-green);
+    stroke-linecap: round;
+  }
+
+  .progress-ring text {
+    fill: var(--color-text);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  /* Press feedback. */
+  .btn,
+  .chip,
+  .icon-btn,
+  .tabs-item,
+  .quick-action,
+  .tile,
+  .fab {
+    transition:
+      transform 150ms var(--ease-snap),
+      background-color 150ms var(--ease-snap),
+      border-color 150ms var(--ease-snap),
+      color 150ms var(--ease-snap);
+  }
+
+  .btn:active:not(:disabled),
+  .chip:active,
+  .icon-btn:active,
+  .tabs-item:active,
+  .quick-action:active,
+  .tile:active,
+  .fab:active {
+    transform: scale(0.97);
+  }
+
+  /* One-shot motion. Keyframes only say where to start, so the element's own
+     style is the end state and reduced motion shows the true value. */
+  .anim-pop {
+    animation: pop 250ms var(--ease-snap) backwards;
+  }
+
+  .anim-slide-in {
+    animation: slide-in 250ms var(--ease-snap) backwards;
+  }
+
+  .anim-tick path {
+    animation: tick-draw 450ms var(--ease-snap) 150ms backwards;
+  }
+
+  .anim-ring .ring-value {
+    animation: ring-fill 600ms var(--ease-snap) backwards;
+  }
+
+  /* The wordmark is dark teal: lift it on the dark canvas. */
+  :root[data-theme="dark"] img[src="/wordmark.png"] {
+    filter: brightness(1.4);
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    @keyframes header-recede {
+      to {
+        transform: translateY(-8px);
+        opacity: 0.85;
+      }
+    }
+
+    .ink-header > div {
+      animation: header-recede linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 140px;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    @keyframes card-reveal {
+      from {
+        opacity: 0.65;
+        transform: translateY(14px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    main .card:not(.overlap),
+    main .ticket:not(.overlap),
+    main .tile:not(.overlap) {
+      animation: card-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 24%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .compact-bar {
+    visibility: hidden;
+    opacity: 0;
+    transform: none !important;
+  }
+
+  :root[data-header-scrolled="1"] .compact-bar {
+    visibility: visible;
+    opacity: 1;
+    transform: none !important;
+  }
+
+  .btn:active,
+  .chip:active,
+  .icon-btn:active,
+  .tabs-item:active,
+  .quick-action:active,
+  .tile:active,
+  .fab:active,
+  .strip-item:active {
+    transform: none !important;
   }
 }

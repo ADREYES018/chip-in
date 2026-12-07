@@ -1,5 +1,5 @@
 import type { Expense, Settlement } from "./types.ts";
-import { splitEqually } from "./money.ts";
+import { breakdown } from "./split.ts";
 
 export interface Balance {
   personId: string;
@@ -16,8 +16,8 @@ export interface Transfer {
 /**
  * Net position per person: what they paid out, minus what they consumed.
  *
- * The payer is placed first in the split so they absorb any rounding
- * remainder (see splitEqually).
+ * Each person's share comes from breakdown (lib/split.ts), the same function
+ * the UI renders from, so the two cannot disagree.
  */
 export function computeBalances(
   personIds: string[],
@@ -27,20 +27,16 @@ export function computeBalances(
   const net = new Map<string, number>(personIds.map((id) => [id, 0]));
 
   for (const expense of expenses) {
-    const participants = expense.sharedBy.filter((id) => net.has(id));
-    if (participants.length === 0) continue;
+    const shares = breakdown(expense, personIds);
+    if (shares.length === 0) continue;
 
     if (net.has(expense.paidBy)) {
       net.set(expense.paidBy, net.get(expense.paidBy)! + expense.amountFils);
     }
 
-    // Payer first so the remainder lands on them.
-    const ordered = [
-      ...participants.filter((id) => id === expense.paidBy),
-      ...participants.filter((id) => id !== expense.paidBy),
-    ];
-    const shares = splitEqually(expense.amountFils, ordered.length);
-    ordered.forEach((id, i) => net.set(id, net.get(id)! - shares[i]));
+    for (const share of shares) {
+      net.set(share.personId, net.get(share.personId)! - share.totalFils);
+    }
   }
 
   // A settlement is money that already changed hands: the payer's debt shrinks

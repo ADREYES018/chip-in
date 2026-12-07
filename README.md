@@ -19,13 +19,14 @@ Not tied to a top-three priority. Deliberately small.
 
 1. Create a group at `/`. You land on a private link — bookmark it, there is no
    other way back.
-2. Add people. Tap anyone on the People tab to edit their name, IBAN, or account
-   name later.
+2. Add people. Pick a preset face for each person. On the private People tab,
+   tap anyone to edit their name, face, IBAN, or account name later.
 3. Log expenses: what it was, how much, who paid, who it splits across.
 4. "Who owes who" nets everything down. Three people with three separate payers
    settle in two transfers, not six.
-5. `Share` gives a separate link to send the group. They can see balances, copy
-   IBANs, and log an expense they paid for, but cannot delete anything.
+5. `Share` gives a separate link to send the group. Link holders can see
+   balances, copy IBANs, add bills they paid for, and change faces. They cannot
+   edit people's names or bank details, remove people, or delete bills.
 
 ## Access Model
 
@@ -35,12 +36,14 @@ No accounts, no passwords. Two unguessable 128-bit links per group:
   anything.
 - `/s/<token>` — view, copy IBANs, and add an expense. Safe to send.
 
-|                          | owner `/g/<id>` | share `/s/<token>` |
-| ------------------------ | --------------- | ------------------ |
-| View balances, copy IBAN | yes             | yes                |
-| Add expense              | yes             | yes                |
-| Delete expense           | yes             | no                 |
-| Add / remove people      | yes             | no                 |
+|                                 | owner `/g/<id>` | share `/s/<token>` |
+| ------------------------------- | --------------- | ------------------ |
+| View balances, copy IBAN        | yes             | yes                |
+| Add bill                        | yes             | yes                |
+| Choose or clear a person's face | yes             | yes                |
+| Rename people or edit bank info | yes             | no                 |
+| Add / remove people             | yes             | no                 |
+| Delete bill                     | yes             | no                 |
 
 Enforced in the POST handler from the route the request arrived on, never by
 hiding buttons. The allowlist in `lib/actions.ts` fails closed: an action added
@@ -73,9 +76,10 @@ control is who holds the link.
 
 ## Money
 
-Integer fils (AED minor units) everywhere, never floats. Equal splits only.
-Uneven division gives the remainder to the payer, so the person who fronted the
-cash is never quietly short-changed.
+Integer fils (AED minor units) everywhere, never floats. Split equally, by item,
+percent, shares or exact amounts, plus tax, service, tip and discount
+(`lib/split.ts`). Uneven division gives the remainder to the payer, so the
+person who fronted the cash is never quietly short-changed.
 
 ## Stack
 
@@ -84,7 +88,7 @@ Deno Fresh 2 + Preact islands + Tailwind v4, on Deno KV. Same stack as
 
 ```bash
 deno task check   # fmt + lint + typecheck
-deno test -A      # 34 tests
+deno test -A
 deno task dev     # localhost:5173
 ```
 
@@ -107,21 +111,21 @@ only way in.
 
 ## Layout
 
-Three tabs (Balances / Expenses / People) with a fixed bottom nav; the share
-view gets two, since managing people is owner-only. Tab state lives in the URL
-so a form POST returns to the tab it came from. Expenses collapse to a summary
-and expand to a per-person breakdown, computed with the same `splitEqually` the
-settle math uses so the two cannot disagree.
+Bills, Receipts and People tabs. Bills shows who pays who, then every bill, with
+one Add bill button. Receipts gives each person an itemised share to copy into
+chat. On the share link, People only picks faces.
 
 ## Design
 
-Duolingo structure (flat fills, 2px borders, 12px radius, no shadows anywhere)
-with a custom "Mint + Ink" palette so it reads as money rather than as a
-language app. Nunito throughout. Phone-first, 480px column.
+Soft, phone-first cards, pastel friend tiles, preset faces, and ticket-style
+receipts. The 96 faces live at `/avatars/01.jpg` through `/avatars/96.jpg`.
+People without a picked face show initials. Faces are presets only: there is no
+upload or face builder.
 
-This deliberately does **not** follow `references/brand-assets/DESIGN.md`. A
-private utility carries no brand obligation. Do not let this palette leak into
-brand work.
+Light, Dark, and System themes are available. System is the default. Theme
+colors come from `assets/styles.css`; components should use its canvas, surface,
+raised, text, muted, border, green, coral, header, cream, and tile color
+utilities instead of adding page-specific colors.
 
 ## Key Dates
 
@@ -130,16 +134,6 @@ brand work.
 ## Not Built
 
 Considered and deliberately left out, roughly by how much they would add.
-
-### Unequal splits
-
-Every expense divides evenly. Real bills often do not: someone had the steak,
-someone had a salad. The biggest remaining gap in everyday use.
-
-### Editing an expense
-
-People are editable; expenses are not. A wrong amount means delete and re-add,
-which loses its place in the list.
 
 ### Partial settlement from the UI
 
@@ -203,5 +197,6 @@ part.
 
 ### Other
 
-- Recurring expenses, receipt scanning, payment links.
+- Recurring expenses, receipt scanning, payment links, friends picking their own
+  items, live paid status.
 - Deployment. Runs locally; Deno Deploy is the intended target.

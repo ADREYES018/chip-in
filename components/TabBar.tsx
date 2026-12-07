@@ -1,8 +1,8 @@
-export type Tab = "balances" | "expenses" | "people";
+export type Tab = "balances" | "receipts" | "people";
 
 const LABELS: Record<Tab, string> = {
-  balances: "Owed",
-  expenses: "Expenses",
+  balances: "Bills",
+  receipts: "Receipts",
   people: "People",
 };
 
@@ -27,7 +27,7 @@ function TabIcon({ tab }: { tab: Tab }) {
           <path d="M8.8 8.8 11.2 11.2" />
         </svg>
       );
-    case "expenses":
+    case "receipts":
       return (
         <svg
           width="20"
@@ -65,29 +65,55 @@ function TabIcon({ tab }: { tab: Tab }) {
 }
 
 /**
- * Fixed bottom nav. Plain anchors with a `?tab=` query param — no island, no
- * client router, so it works even if JS never loads. Pages read the query
- * param server-side to decide which panel to render.
+ * Fixed bottom nav, with the add-bill button riding above its right end.
+ * Plain anchors with a `?tab=` query param, no island and no client router, so
+ * it works even if JS never loads. Pages read the query param server-side to
+ * decide which panel to render.
  */
 export default function TabBar(
-  { active, basePath, tabs }: {
+  { active, basePath, tabs, addHref }: {
     active: Tab;
     basePath: string;
     tabs: Tab[];
+    /** Omit when there is nobody to split with yet. */
+    addHref?: string;
   },
 ) {
   return (
-    <nav class="tabbar">
+    <nav class="tabbar z-10">
       {tabs.map((tab) => (
         <a
           key={tab}
           href={`${basePath}?tab=${tab}`}
           class={`tab ${tab === active ? "tab-on" : ""}`}
+          aria-current={tab === active ? "page" : undefined}
         >
           <TabIcon tab={tab} />
           <span>{LABELS[tab]}</span>
         </a>
       ))}
+      {addHref
+        ? (
+          <a
+            href={addHref}
+            class="fab ml-1 h-16 w-16 self-start border-4 border-canvas"
+            aria-label="Add bill"
+          >
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </a>
+        )
+        : null}
     </nav>
   );
 }

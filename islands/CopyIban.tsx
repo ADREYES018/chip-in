@@ -39,50 +39,24 @@ export default function CopyIban(
   }
 
   return (
-    <div class="flex min-w-0 flex-1 items-center justify-between gap-2">
+    <div class="flex min-w-0 items-center justify-between gap-2">
       <p class="min-w-0 truncate text-[13px] font-bold text-muted">
-        {state === "failed"
-          ? "Could not copy"
-          : `Pay ${accountName || "by bank transfer"}`}
+        Pay {accountName || "by bank transfer"}
       </p>
       <button
         type="button"
-        class="icon-btn shrink-0"
+        class="btn btn-secondary shrink-0 px-4 text-[13px]"
         disabled={state === "busy"}
         onClick={copy}
         aria-label={`Copy IBAN for ${accountName || "this person"}`}
-        title="Copy IBAN"
       >
-        {state === "done"
-          ? (
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="3"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          )
-          : (
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <rect x="9" y="9" width="11" height="11" rx="2" />
-              <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-            </svg>
-          )}
+        <span aria-live="polite">
+          {state === "done"
+            ? "Copied"
+            : state === "failed"
+            ? "Could not copy"
+            : "Copy IBAN"}
+        </span>
       </button>
     </div>
   );
