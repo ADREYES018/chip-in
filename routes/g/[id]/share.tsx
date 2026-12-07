@@ -2,6 +2,7 @@ import { HttpError, page } from "fresh";
 import { define } from "../../../utils.ts";
 import { getGroup } from "../../../lib/db.ts";
 import CopyLink from "../../../islands/CopyLink.tsx";
+import PeoplePanel from "../../../components/PeoplePanel.tsx";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -19,33 +20,40 @@ export const handler = define.handlers({
 export default define.page<typeof handler>(function Share({ data }) {
   const { group, shareUrl } = data;
   return (
-    <main class="mx-auto w-full max-w-[480px] px-5 py-10">
+    <main class="mx-auto min-h-dvh w-full max-w-[480px] px-5 py-7">
       <a
         href={`/g/${group.id}`}
-        class="text-[13px] font-extrabold uppercase tracking-wider text-accent"
+        class="btn btn-ghost -ml-3"
       >
-        ← Back
+        ← Group
       </a>
-      <h1 class="mt-4 text-[32px] leading-tight">Share {group.name}</h1>
-      <p class="mt-2 text-[15px] text-muted">
-        Anyone with this link can see the balances, copy bank details, and add
-        an expense they paid for. They cannot delete anything, edit people, or
-        rename the group.
-      </p>
+      <header class="-mx-5 mt-3 rounded-b-[28px] bg-header px-5 pb-10 pt-5 text-on-header">
+        <p class="text-[13px] font-extrabold uppercase tracking-wider text-on-header-muted">
+          Invite friends
+        </p>
+        <h1 class="mt-2 text-[32px] leading-tight">Share {group.name}</h1>
+        <p class="mt-2 text-[15px] text-on-header-muted">
+          Link holders can add bills and change faces. They can also see
+          balances and copy bank details.
+        </p>
+      </header>
 
-      <div class="mt-6">
+      <section class="card relative -mt-5 p-4">
+        <label class="label" for="share-url">Share link</label>
         <CopyLink url={shareUrl} />
-      </div>
+      </section>
 
-      <div class="mt-8 card border-negative bg-negative-soft p-4">
-        <p class="text-[13px] font-extrabold uppercase tracking-wider text-negative">
-          Do not share this page's own URL
-        </p>
-        <p class="mt-1 text-[13px] font-bold leading-relaxed">
-          The address in your browser bar is your private editing link. Send the
-          link in the box above instead.
-        </p>
-      </div>
+      <section class="mt-8">
+        <PeoplePanel
+          group={group}
+          basePath={`/s/${group.shareToken}`}
+          canManage={false}
+        />
+      </section>
+
+      <p class="mt-8 text-center text-[13px] text-muted">
+        This page is private. Send the share link above to your group.
+      </p>
     </main>
   );
 });

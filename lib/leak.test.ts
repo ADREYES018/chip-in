@@ -69,6 +69,18 @@ Deno.test("no route hands group.people straight to an island", async () => {
   }
 });
 
+Deno.test("face picker receives only public face fields", async () => {
+  const source = await Deno.readTextFile("components/PeoplePanel.tsx");
+  const calls = [...source.matchAll(/<AvatarPicker\b([\s\S]*?)\/>/g)];
+  assertEquals(calls.length, 3);
+  for (const [, props] of calls) {
+    assertStringIncludes(props, "id=");
+    assertStringIncludes(props, "name=");
+    assertStringIncludes(props, "avatar=");
+    assertEquals(/\b(?:iban|accountName|group\.id)\b/.test(props), false);
+  }
+});
+
 Deno.test("copied receipt text has the share link, no secrets", () => {
   const iban = "AE070331234567890123456";
   const person = (id: string, name: string) => ({

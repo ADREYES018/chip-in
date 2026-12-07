@@ -16,6 +16,7 @@ export default function CopyLink({ url }: { url: string }) {
   return (
     <div class="flex flex-col gap-2 sm:flex-row">
       <input
+        id="share-url"
         class="input mono !text-[13px]"
         readOnly
         value={url}
