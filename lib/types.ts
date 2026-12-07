@@ -5,14 +5,42 @@ export interface Person {
   accountName: string | null;
 }
 
+/** Absent on a stored expense means "equal". */
+export type SplitMode = "equal" | "items" | "percent" | "shares" | "exact";
+
+export interface ExpenseItem {
+  id: string;
+  name: string;
+  amountFils: number;
+  sharedBy: string[];
+}
+
+export interface Adjustment {
+  kind: "tax" | "service" | "tip" | "discount";
+  mode: "percent" | "amount";
+  /** As entered: basis points for percent, fils for amount. */
+  value: number;
+  /**
+   * Resolved size in fils, never negative (discount subtracts). Frozen at entry
+   * so the pre-adjustment subtotal is recoverable from amountFils.
+   */
+  fils: number;
+}
+
 export interface Expense {
   id: string;
   description: string;
-  /** Integer fils (AED minor units). Never a float. */
+  /** Final total, adjustments included. Integer fils, never a float. */
   amountFils: number;
   paidBy: string;
-  /** Person ids the cost is split equally across. */
+  /** Every participating person id, whatever the split mode. */
   sharedBy: string[];
+  splitMode?: SplitMode;
+  /** Items mode only. */
+  items?: ExpenseItem[];
+  /** Per person id: basis points (percent), share count, or fils (exact). */
+  weights?: Record<string, number>;
+  adjustments?: Adjustment[];
   createdAt: number;
 }
 

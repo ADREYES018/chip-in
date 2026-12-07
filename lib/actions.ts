@@ -1,14 +1,16 @@
 import type { Group } from "./types.ts";
 import {
   addExpense,
+  addPeople,
   addPerson,
   addSettlement,
   removeExpense,
   removePerson,
   removeSettlement,
+  updateExpense,
   updatePerson,
 } from "./db.ts";
-import { parseAed } from "./money.ts";
+import { parseExpense } from "./split.ts";
 import { looksLikeIban, normalizeIban } from "./iban.ts";
 
 /**
@@ -51,29 +53,30 @@ export async function applyAction(
 
   const id = group.id;
 
-  if (action === "add-expense") {
-    const description = String(form.get("description") ?? "").trim();
-    const amountFils = parseAed(String(form.get("amount") ?? ""));
-    const paidBy = String(form.get("paidBy") ?? "");
-    const sharedBy = String(form.get("sharedBy") ?? "")
-      .split(",")
-      .filter((p) => p !== "");
+  if (action === "add-expense" || action === "edit-expense") {
+    const field = (name: string) => String(form.get(name) ?? "");
+    const expense = parseExpense(
+      {
+        description: field("description"),
+        amount: field("amount"),
+        paidBy: field("paidBy"),
+        sharedBy: field("sharedBy"),
+        splitMode: field("splitMode"),
+        items: field("items"),
+        weights: field("weights"),
+        adjustments: field("adjustments"),
+      },
+      group.people.map((p) => p.id),
+    );
+    // A string is a validation error: nothing is stored.
+    if (typeof expense === "string") return true;
+    if (action === "add-expense") await addExpense(id, expense);
+    else await updateExpense(id, field("expenseId"), expense);
+    return true;
+  }
 
-    const known = new Set(group.people.map((p) => p.id));
-    if (
-      description !== "" &&
-      amountFils !== null &&
-      known.has(paidBy) &&
-      sharedBy.length > 0 &&
-      sharedBy.every((p) => known.has(p))
-    ) {
-      await addExpense(id, {
-        description: description.slice(0, 80),
-        amountFils,
-        paidBy,
-        sharedBy,
-      });
-    }
+  if (action === "add-people") {
+    await addPeople(id, String(form.get("names") ?? ""));
     return true;
   }
 

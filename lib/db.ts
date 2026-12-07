@@ -1,4 +1,5 @@
 import type { Expense, Group, Person, Settlement } from "./types.ts";
+import { parseNames } from "./names.ts";
 
 const kv = await Deno.openKv();
 
@@ -15,12 +16,19 @@ function shortId(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function createGroup(name: string): Promise<Group> {
+function newPerson(name: string): Person {
+  return { id: shortId(), name, iban: null, accountName: null };
+}
+
+export async function createGroup(
+  name: string,
+  names: string[] = [],
+): Promise<Group> {
   const group: Group = {
     id: randomToken(),
     shareToken: randomToken(),
     name,
-    people: [],
+    people: parseNames(names.join("\n")).map(newPerson),
     expenses: [],
     settlements: [],
     createdAt: Date.now(),
@@ -65,6 +73,16 @@ export async function addPerson(
   await putGroup(group);
 }
 
+/** Bulk add by name. One write, deduped against the group as stored now. */
+export async function addPeople(groupId: string, raw: string): Promise<void> {
+  const group = await getGroup(groupId);
+  if (!group) return;
+  const names = parseNames(raw, group.people.map((p) => p.name));
+  if (names.length === 0) return;
+  group.people.push(...names.map(newPerson));
+  await putGroup(group);
+}
+
 export async function updatePerson(
   groupId: string,
   personId: string,
@@ -100,6 +118,21 @@ export async function addExpense(
   const group = await getGroup(groupId);
   if (!group) return;
   group.expenses.push({ ...expense, id: shortId(), createdAt: Date.now() });
+  await putGroup(group);
+}
+
+/** Replace an expense in place, keeping its id and createdAt. */
+export async function updateExpense(
+  groupId: string,
+  expenseId: string,
+  expense: Omit<Expense, "id" | "createdAt">,
+): Promise<void> {
+  const group = await getGroup(groupId);
+  if (!group) return;
+  const i = group.expenses.findIndex((e) => e.id === expenseId);
+  if (i === -1) return;
+  const { id, createdAt } = group.expenses[i];
+  group.expenses[i] = { ...expense, id, createdAt };
   await putGroup(group);
 }
 
