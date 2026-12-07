@@ -2,7 +2,6 @@ import { HttpError, page } from "fresh";
 import { define } from "../../../utils.ts";
 import { getGroup } from "../../../lib/db.ts";
 import CopyLink from "../../../islands/CopyLink.tsx";
-import PeoplePanel from "../../../components/PeoplePanel.tsx";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -43,16 +42,9 @@ export default define.page<typeof handler>(function Share({ data }) {
         <CopyLink url={shareUrl} />
       </section>
 
-      <section class="mt-8">
-        <PeoplePanel
-          group={group}
-          basePath={`/s/${group.shareToken}`}
-          canManage={false}
-        />
-      </section>
-
       <p class="mt-8 text-center text-[13px] text-muted">
-        This page is private. Send the share link above to your group.
+        Send the link above, not this page's address. This page gives full
+        control.
       </p>
     </main>
   );

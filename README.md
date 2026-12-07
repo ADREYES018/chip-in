@@ -113,7 +113,7 @@ only way in.
 
 Bills, Receipts and People tabs. Bills shows who pays who, then every bill, with
 one Add bill button. Receipts gives each person an itemised share to copy into
-chat. The share link gets no People tab.
+chat. On the share link, People only picks faces.
 
 ## Design
 
