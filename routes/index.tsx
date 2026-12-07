@@ -1,3 +1,6 @@
+// The one dangerouslySetInnerHTML below is RETURNING_SCRIPT, a static string
+// from our own source with no request data in it.
+// deno-lint-ignore-file react-no-danger
 import { page } from "fresh";
 import { define } from "../utils.ts";
 import { createGroup } from "../lib/db.ts";
@@ -7,6 +10,18 @@ import Home from "../islands/Home.tsx";
 
 // A whole group is one KV value, so keep the starting list bounded.
 const MAX_PEOPLE = 50;
+
+// Runs synchronously before <Home /> parses so returning users do not see the
+// first-run welcome state flash before hydration.
+const RETURNING_SCRIPT = `(function () {
+  try {
+    var raw = localStorage.getItem("chip-in.groups");
+    var list = raw ? JSON.parse(raw) : [];
+    if (Array.isArray(list) && list.length > 0) {
+      document.documentElement.setAttribute("data-returning", "1");
+    }
+  } catch (e) {}
+})();`;
 
 export const handler = define.handlers({
   GET(ctx) {
@@ -33,22 +48,29 @@ export const handler = define.handlers({
 
 export default define.page<typeof handler>(function HomePage({ data }) {
   return (
-    <main class="mx-auto min-h-screen w-full max-w-[480px] px-5 py-8">
-      <header class="flex min-h-11 items-center justify-between gap-3">
-        <h1>
-          <Logo height={36} />
+    <div class="mx-auto min-h-screen w-full max-w-[480px]">
+      <header class="ink-header">
+        <h1 class="text-on-header">
+          <Logo height={30} />
         </h1>
-        <a href="#new" class="btn btn-secondary min-h-11 !text-[13px]">
-          New group
-        </a>
+        <p class="mt-4 text-[13px] font-bold text-on-header-muted">
+          Split bills with friends
+        </p>
+        <p class="mt-0.5 text-[22px] font-extrabold leading-tight text-on-header">
+          See who owes what, fast
+        </p>
       </header>
 
-      <Home error={data.error} initialNames={data.names} />
+      <script dangerouslySetInnerHTML={{ __html: RETURNING_SCRIPT }} />
 
-      <p class="mt-6 text-[13px] leading-relaxed text-muted">
-        No sign-up. Groups you open are remembered on this device only, so keep
-        the link if you want it on your phone too.
-      </p>
-    </main>
+      <main class="px-5 pb-12">
+        <Home error={data.error} initialNames={data.names} />
+
+        <p class="mt-6 text-[13px] leading-relaxed text-muted">
+          No sign-up. Groups you open are remembered on this device only, so
+          keep the link if you want it on your phone too.
+        </p>
+      </main>
+    </div>
   );
 });
