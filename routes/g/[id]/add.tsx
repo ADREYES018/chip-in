@@ -2,6 +2,7 @@ import { HttpError, page } from "fresh";
 import { define } from "../../../utils.ts";
 import { getGroup } from "../../../lib/db.ts";
 import BillPage from "../../../components/BillPage.tsx";
+import RememberGroup from "../../../islands/RememberGroup.tsx";
 
 export const handler = define.handlers({
   async GET(ctx) {
@@ -13,5 +14,11 @@ export const handler = define.handlers({
 });
 
 export default define.page<typeof handler>(function AddBill({ data }) {
-  return <BillPage group={data.group} basePath={`/g/${data.group.id}`} />;
+  const { id, name } = data.group;
+  return (
+    <>
+      <BillPage group={data.group} basePath={`/g/${id}`} />
+      <RememberGroup id={id} name={name} />
+    </>
+  );
 });

@@ -242,7 +242,9 @@ export default function Home(
       if (request !== latest.current) return;
 
       // Only the server saying "gone" forgets a group, never a failed request.
-      data.missing.forEach(forget);
+      // If every group is "gone", suspect the database, not the groups: keep
+      // the links, they are the only way back in.
+      if (data.groups.length > 0) data.missing.forEach(forget);
       setSummaries(Object.fromEntries(data.groups.map((g) => [g.id, g])));
       setFailed(false);
     } catch {

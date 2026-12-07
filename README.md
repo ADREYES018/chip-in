@@ -73,9 +73,10 @@ control is who holds the link.
 
 ## Money
 
-Integer fils (AED minor units) everywhere, never floats. Equal splits only.
-Uneven division gives the remainder to the payer, so the person who fronted the
-cash is never quietly short-changed.
+Integer fils (AED minor units) everywhere, never floats. Split equally, by item,
+percent, shares or exact amounts, plus tax, service, tip and discount
+(`lib/split.ts`). Uneven division gives the remainder to the payer, so the
+person who fronted the cash is never quietly short-changed.
 
 ## Stack
 
@@ -84,7 +85,7 @@ Deno Fresh 2 + Preact islands + Tailwind v4, on Deno KV. Same stack as
 
 ```bash
 deno task check   # fmt + lint + typecheck
-deno test -A      # 34 tests
+deno test -A
 deno task dev     # localhost:5173
 ```
 
@@ -107,11 +108,9 @@ only way in.
 
 ## Layout
 
-Three tabs (Balances / Expenses / People) with a fixed bottom nav; the share
-view gets two, since managing people is owner-only. Tab state lives in the URL
-so a form POST returns to the tab it came from. Expenses collapse to a summary
-and expand to a per-person breakdown, computed with the same `splitEqually` the
-settle math uses so the two cannot disagree.
+Bills, Receipts and People tabs. Bills shows who pays who, then every bill, with
+one Add bill button. Receipts gives each person an itemised share to copy into
+chat. The share link gets no People tab.
 
 ## Design
 
@@ -130,16 +129,6 @@ brand work.
 ## Not Built
 
 Considered and deliberately left out, roughly by how much they would add.
-
-### Unequal splits
-
-Every expense divides evenly. Real bills often do not: someone had the steak,
-someone had a salad. The biggest remaining gap in everyday use.
-
-### Editing an expense
-
-People are editable; expenses are not. A wrong amount means delete and re-add,
-which loses its place in the list.
 
 ### Partial settlement from the UI
 
@@ -203,5 +192,6 @@ part.
 
 ### Other
 
-- Recurring expenses, receipt scanning, payment links.
+- Recurring expenses, receipt scanning, payment links, friends picking their own
+  items, live paid status.
 - Deployment. Runs locally; Deno Deploy is the intended target.
