@@ -7,11 +7,13 @@ import BillForm from "../islands/BillForm.tsx";
  * and the redirect back are handled in one place.
  */
 export default function BillPage(
-  { group, basePath, initial, expenseId }: {
+  { group, basePath, initial, expenseId, error }: {
     group: Group;
     basePath: string;
     initial?: ExpenseFields;
     expenseId?: string;
+    /** Why the last save was refused. `initial` then holds what was typed. */
+    error?: string;
   },
 ) {
   return (
@@ -21,6 +23,17 @@ export default function BillPage(
         {expenseId ? "Edit bill" : "Add bill"}
       </h1>
 
+      {error
+        ? (
+          <p
+            role="alert"
+            class="mb-5 rounded-card bg-coral-soft p-4 text-[15px] font-extrabold text-negative"
+          >
+            Not saved. {error}
+          </p>
+        )
+        : null}
+
       {group.people.length === 0
         ? (
           <p class="card p-4 text-[15px] text-muted">
@@ -29,8 +42,12 @@ export default function BillPage(
         )
         : (
           <BillForm
-            // Island props end up in the page HTML: id and name only.
-            people={group.people.map(({ id, name }) => ({ id, name }))}
+            // Island props end up in the page HTML: id, name and face only.
+            people={group.people.map(({ id, name, avatar }) => ({
+              id,
+              name,
+              avatar,
+            }))}
             postTo={basePath}
             initial={initial}
             expenseId={expenseId}

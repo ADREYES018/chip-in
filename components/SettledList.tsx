@@ -1,5 +1,7 @@
 import type { Group } from "../lib/types.ts";
 import { formatAed } from "../lib/money.ts";
+import Avatar from "./Avatar.tsx";
+import { initials } from "./initials.ts";
 
 /**
  * Payments already made. Shown under the outstanding balances so settling is
@@ -13,33 +15,40 @@ export default function SettledList(
 
   const nameOf = (id: string) =>
     group.people.find((p) => p.id === id)?.name ?? "someone";
+  const short = initials(group.people);
 
   return (
     <div class="mt-5">
       <h3 class="label">Already paid ({group.settlements.length})</h3>
-      <div class="flex flex-col gap-2">
+      <div class="card divide-y divide-border">
         {group.settlements.slice().reverse().map((s) => (
           <div
             key={s.id}
-            class="card flex min-h-[52px] items-center justify-between gap-3 py-1 pr-2 pl-4"
+            class="flex min-h-[56px] items-center gap-3 py-1.5 pr-2 pl-3"
           >
-            <p class="min-w-0 truncate text-[15px] font-bold text-muted">
+            <Avatar
+              id={s.fromPersonId}
+              name={nameOf(s.fromPersonId)}
+              avatar={group.people.find((p) => p.id === s.fromPersonId)?.avatar}
+              label={short[s.fromPersonId]}
+              size={32}
+              decorative
+            />
+            <p class="min-w-0 flex-1 break-words text-[13px] font-bold leading-snug text-muted">
               {nameOf(s.fromPersonId)} paid {nameOf(s.toPersonId)}
-            </p>
-            <div class="flex shrink-0 items-center gap-2">
-              <span class="mono text-[15px] font-extrabold text-muted">
+              <span class="mono block text-[15px] font-extrabold text-text">
                 {formatAed(s.amountFils)}
               </span>
-              {canUndo
-                ? (
-                  <form method="post">
-                    <input type="hidden" name="action" value="unsettle" />
-                    <input type="hidden" name="settlementId" value={s.id} />
-                    <button type="submit" class="btn btn-ghost">Undo</button>
-                  </form>
-                )
-                : null}
-            </div>
+            </p>
+            {canUndo
+              ? (
+                <form method="post" class="shrink-0">
+                  <input type="hidden" name="action" value="unsettle" />
+                  <input type="hidden" name="settlementId" value={s.id} />
+                  <button type="submit" class="btn btn-ghost">Undo</button>
+                </form>
+              )
+              : null}
           </div>
         ))}
       </div>
