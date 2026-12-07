@@ -13,7 +13,7 @@ export default function ProgressRing(
 
   return (
     <svg
-      class={animate ? "ring anim-ring" : "ring"}
+      class={animate ? "progress-ring anim-ring" : "progress-ring"}
       width={size}
       height={size}
       viewBox="0 0 56 56"

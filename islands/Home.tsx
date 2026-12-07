@@ -406,7 +406,7 @@ function GroupCard(
 
         {summary
           ? (
-            <span class="shrink-0 [&_.ring]:[box-shadow:none]">
+            <span class="shrink-0">
               <ProgressRing percent={percent} size={56} label="paid" />
             </span>
           )
@@ -680,7 +680,7 @@ export default function Home(
                 type="button"
                 class="btn btn-ghost min-h-11 !text-accent"
                 onClick={() => setEditing(!editing)}
-                aria-pressed={editing}
+                aria-pressed={editing ? "true" : "false"}
               >
                 {editing ? "Done" : "Edit"}
               </button>
@@ -698,7 +698,7 @@ export default function Home(
                   key={key}
                   type="button"
                   class="tabs-item"
-                  aria-pressed={filter === key}
+                  aria-pressed={filter === key ? "true" : "false"}
                   onClick={() => setFilter(key)}
                 >
                   {label}
@@ -782,7 +782,7 @@ export default function Home(
                         class={`chip min-h-11 max-w-full text-left ${
                           names === value ? "chip-on" : ""
                         }`}
-                        aria-pressed={names === value}
+                        aria-pressed={names === value ? "true" : "false"}
                         onClick={() => setNames(value)}
                       >
                         <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cream text-[11px] font-extrabold text-on-cream">

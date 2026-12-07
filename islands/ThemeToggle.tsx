@@ -33,7 +33,7 @@ export default function ThemeToggle() {
           key={value}
           type="button"
           class="seg-btn"
-          aria-pressed={choice === value}
+          aria-pressed={choice === value ? "true" : "false"}
           onClick={() => pick(value)}
         >
           {label}

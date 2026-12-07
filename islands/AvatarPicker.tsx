@@ -84,7 +84,7 @@ export default function AvatarPicker(
                     class={`tile aspect-square min-h-0 p-1 ${
                       selected === face ? "ring-2 ring-green" : ""
                     }`}
-                    aria-pressed={selected === face}
+                    aria-pressed={selected === face ? "true" : "false"}
                     aria-label={`Face ${face}`}
                     onClick={() => setSelected(face)}
                   >
@@ -105,7 +105,7 @@ export default function AvatarPicker(
                 class={`btn btn-secondary mt-3 w-full ${
                   selected === "" ? "border-green" : ""
                 }`}
-                aria-pressed={selected === ""}
+                aria-pressed={selected === "" ? "true" : "false"}
                 onClick={() => setSelected("")}
               >
                 Use initials

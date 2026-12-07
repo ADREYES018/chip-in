@@ -775,11 +775,11 @@
     margin-left: -10px;
   }
 
-  .ring {
+  .progress-ring {
     flex: none;
   }
 
-  .ring circle {
+  .progress-ring circle {
     fill: none;
     stroke-width: 5;
   }
@@ -793,7 +793,7 @@
     stroke-linecap: round;
   }
 
-  .ring text {
+  .progress-ring text {
     fill: var(--color-text);
     font-size: 13px;
     font-weight: 800;
