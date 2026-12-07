@@ -143,7 +143,7 @@ export default function PeoplePanel(
                 <span class="max-w-full truncate">{p.name}</span>
                 {canManage
                   ? (
-                    <span class="relative z-10 self-end">
+                    <span class="relative z-10">
                       <AvatarPicker
                         id={p.id}
                         name={p.name}
