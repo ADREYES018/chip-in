@@ -3,12 +3,15 @@ import { isAllowed } from "./actions.ts";
 
 const EVERY_ACTION = [
   "add-expense",
+  "edit-expense",
   "remove-expense",
+  "add-people",
   "add-person",
   "remove-person",
   "edit-person",
   "settle",
   "unsettle",
+  "set-avatar",
 ];
 
 Deno.test("owner may perform every action", () => {
@@ -19,6 +22,13 @@ Deno.test("owner may perform every action", () => {
 
 Deno.test("share link may add an expense", () => {
   assertEquals(isAllowed("share", "add-expense"), true);
+});
+
+Deno.test("share link allows exactly add-expense and set-avatar", () => {
+  assertEquals(EVERY_ACTION.filter((a) => isAllowed("share", a)), [
+    "add-expense",
+    "set-avatar",
+  ]);
 });
 
 Deno.test("share link may not perform any destructive action", () => {

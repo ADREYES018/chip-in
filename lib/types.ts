@@ -3,7 +3,11 @@ export interface Person {
   name: string;
   iban: string | null;
   accountName: string | null;
+  /** Preset face "01".."96" (lib/avatars.ts). Absent means show initials. */
+  avatar?: string;
 }
+
+import type { Category } from "./categories.ts";
 
 /** Absent on a stored expense means "equal". */
 export type SplitMode = "equal" | "items" | "percent" | "shares" | "exact";
@@ -41,6 +45,8 @@ export interface Expense {
   /** Per person id: basis points (percent), share count, or fils (exact). */
   weights?: Record<string, number>;
   adjustments?: Adjustment[];
+  /** Absent when none was picked. */
+  category?: Category;
   createdAt: number;
 }
 
@@ -81,4 +87,4 @@ export interface Group {
  * Island props are serialized into the page HTML, so anything passed to one is
  * public. Pass this, never Person, unless the island genuinely needs the rest.
  */
-export type PersonRef = Pick<Person, "id" | "name">;
+export type PersonRef = Pick<Person, "id" | "name" | "avatar">;

@@ -1,4 +1,8 @@
+// The one dangerouslySetInnerHTML below is THEME_SCRIPT, a static string from
+// our own source with no request data in it.
+// deno-lint-ignore-file react-no-danger
 import { define } from "../utils.ts";
+import { THEME_COLOR, THEME_SCRIPT } from "../lib/theme.ts";
 
 export default define.page(function App({ Component, state }) {
   return (
@@ -7,7 +11,10 @@ export default define.page(function App({ Component, state }) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <meta name="robots" content="noindex, nofollow" />
-        <meta name="theme-color" content="#fbfcfd" />
+        <meta name="color-scheme" content="light dark" />
+        <meta name="theme-color" content={THEME_COLOR.light} />
+        {/* Must run before first paint, so no flash of the wrong theme. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <link rel="icon" href="/favicon-32.png" sizes="32x32" />
         <link rel="icon" href="/icon-512.png" sizes="512x512" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

@@ -3,6 +3,7 @@
 
 import type { Adjustment, Expense, ExpenseItem, SplitMode } from "./types.ts";
 import { formatAed, parseAed } from "./money.ts";
+import { isCategory } from "./categories.ts";
 
 export interface BreakdownLine {
   label: string;
@@ -31,6 +32,8 @@ export interface ExpenseFields {
   weights?: string;
   /** JSON: [{kind, mode, value: "10"}] */
   adjustments?: string;
+  /** See lib/categories.ts. Anything else is dropped, not rejected. */
+  category?: string;
 }
 
 export type ExpenseDraft = Omit<Expense, "id" | "createdAt">;
@@ -305,5 +308,6 @@ export function parseExpense(
     ...(items ? { items } : {}),
     ...(weights ? { weights } : {}),
     ...(adjustments.length > 0 ? { adjustments } : {}),
+    ...(isCategory(fields.category) ? { category: fields.category } : {}),
   };
 }

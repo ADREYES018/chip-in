@@ -96,6 +96,22 @@ export async function updatePerson(
   await putGroup(group);
 }
 
+/** Set or clear (null) a person's face. Touches no other field. */
+export async function setAvatar(
+  groupId: string,
+  personId: string,
+  avatar: string | null,
+): Promise<void> {
+  const group = await getGroup(groupId);
+  if (!group) return;
+  const person = group.people.find((p) => p.id === personId);
+  if (!person) return;
+  // Delete, not undefined: cleared must look the same as never set.
+  if (avatar === null) delete person.avatar;
+  else person.avatar = avatar;
+  await putGroup(group);
+}
+
 /**
  * Remove a person. Their expenses stay: deleting them would silently rewrite
  * history and change what everyone else owes. computeBalances ignores ids that
@@ -111,29 +127,36 @@ export async function removePerson(
   await putGroup(group);
 }
 
+/** Returns the new expense id, or null if the group is gone. */
 export async function addExpense(
   groupId: string,
   expense: Omit<Expense, "id" | "createdAt">,
-): Promise<void> {
+): Promise<string | null> {
   const group = await getGroup(groupId);
-  if (!group) return;
-  group.expenses.push({ ...expense, id: shortId(), createdAt: Date.now() });
+  if (!group) return null;
+  const id = shortId();
+  group.expenses.push({ ...expense, id, createdAt: Date.now() });
   await putGroup(group);
+  return id;
 }
 
-/** Replace an expense in place, keeping its id and createdAt. */
+/**
+ * Replace an expense in place, keeping its id and createdAt. False if there was
+ * nothing to replace.
+ */
 export async function updateExpense(
   groupId: string,
   expenseId: string,
   expense: Omit<Expense, "id" | "createdAt">,
-): Promise<void> {
+): Promise<boolean> {
   const group = await getGroup(groupId);
-  if (!group) return;
+  if (!group) return false;
   const i = group.expenses.findIndex((e) => e.id === expenseId);
-  if (i === -1) return;
+  if (i === -1) return false;
   const { id, createdAt } = group.expenses[i];
   group.expenses[i] = { ...expense, id, createdAt };
   await putGroup(group);
+  return true;
 }
 
 export async function addSettlement(

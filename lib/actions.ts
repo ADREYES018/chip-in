@@ -7,10 +7,12 @@ import {
   removeExpense,
   removePerson,
   removeSettlement,
+  setAvatar,
   updateExpense,
   updatePerson,
 } from "./db.ts";
 import { parseExpense } from "./split.ts";
+import { isAvatarId } from "./avatars.ts";
 import { looksLikeIban, normalizeIban } from "./iban.ts";
 
 /**
@@ -18,7 +20,7 @@ import { looksLikeIban, normalizeIban } from "./iban.ts";
  *
  * "owner" is the private /g/<id> link, "share" the /s/<token> one. The share
  * link is deliberately not read-only any more: people can log an expense they
- * paid for. Everything destructive stays with the owner.
+ * paid for and pick a face. Everything destructive stays with the owner.
  */
 export type Surface = "owner" | "share";
 
@@ -29,27 +31,38 @@ export type Surface = "owner" | "share";
  * the share surface until someone deliberately adds it here. Getting that
  * default backwards is how a delete ends up reachable by anyone with the link.
  */
-const SHARE_ALLOWED = new Set(["add-expense"]);
+// set-avatar is cosmetic and reversible: it writes one preset id and nothing
+// else on the person, so a link holder choosing faces is acceptable.
+const SHARE_ALLOWED = new Set(["add-expense", "set-avatar"]);
 
 export function isAllowed(surface: Surface, action: string): boolean {
   return surface === "owner" || SHARE_ALLOWED.has(action);
 }
 
+export type ActionResult =
+  /** This surface may not perform the action: answer 403. */
+  | { status: "forbidden" }
+  /** Rejected input, nothing stored. Do not redirect as though it saved. */
+  | { status: "invalid"; error: string }
+  /**
+   * Done, or nothing to do. `just` is set only when something was stored:
+   * "bill:<expenseId>" or "paid:<fromPersonId>-<toPersonId>", for ?just=.
+   */
+  | { status: "ok"; just?: string };
+
 /**
  * Applies one form submission to a group.
  *
- * Returns false when the surface may not perform the action, so the caller can
- * answer 403 rather than silently redirecting as though it worked. Permission
- * is decided here, on the server, from the route the request came through —
- * never from what the page chose to render.
+ * Permission is decided here, on the server, from the route the request came
+ * through, never from what the page chose to render.
  */
-export async function applyAction(
+export async function runAction(
   surface: Surface,
   group: Group,
   form: FormData,
-): Promise<boolean> {
+): Promise<ActionResult> {
   const action = String(form.get("action") ?? "");
-  if (!isAllowed(surface, action)) return false;
+  if (!isAllowed(surface, action)) return { status: "forbidden" };
 
   const id = group.id;
 
@@ -65,19 +78,37 @@ export async function applyAction(
         items: field("items"),
         weights: field("weights"),
         adjustments: field("adjustments"),
+        category: field("category"),
       },
       group.people.map((p) => p.id),
     );
     // A string is a validation error: nothing is stored.
-    if (typeof expense === "string") return true;
-    if (action === "add-expense") await addExpense(id, expense);
-    else await updateExpense(id, field("expenseId"), expense);
-    return true;
+    if (typeof expense === "string") {
+      return { status: "invalid", error: expense };
+    }
+    const saved = action === "add-expense"
+      ? await addExpense(id, expense)
+      : await updateExpense(id, field("expenseId"), expense) &&
+        field("expenseId");
+    return saved ? { status: "ok", just: `bill:${saved}` } : { status: "ok" };
+  }
+
+  if (action === "set-avatar") {
+    const personId = String(form.get("personId") ?? "");
+    const avatar = String(form.get("avatar") ?? "");
+    if (!group.people.some((p) => p.id === personId)) {
+      return { status: "invalid", error: "That person is not in this group." };
+    }
+    if (avatar !== "" && !isAvatarId(avatar)) {
+      return { status: "invalid", error: "Unknown avatar." };
+    }
+    await setAvatar(id, personId, avatar === "" ? null : avatar);
+    return { status: "ok" };
   }
 
   if (action === "add-people") {
     await addPeople(id, String(form.get("names") ?? ""));
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "add-person") {
@@ -95,7 +126,7 @@ export async function applyAction(
         accountName === "" ? null : accountName.slice(0, 60),
       );
     }
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "edit-person") {
@@ -119,17 +150,17 @@ export async function applyAction(
         ...(iban === undefined ? {} : { iban }),
       });
     }
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "remove-person") {
     await removePerson(id, String(form.get("personId") ?? ""));
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "remove-expense") {
     await removeExpense(id, String(form.get("expenseId") ?? ""));
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "settle") {
@@ -146,15 +177,28 @@ export async function applyAction(
       amountFils > 0
     ) {
       await addSettlement(id, { fromPersonId, toPersonId, amountFils });
+      return { status: "ok", just: `paid:${fromPersonId}-${toPersonId}` };
     }
-    return true;
+    return { status: "ok" };
   }
 
   if (action === "unsettle") {
     await removeSettlement(id, String(form.get("settlementId") ?? ""));
-    return true;
+    return { status: "ok" };
   }
 
   // Unknown action from the owner: nothing to do, but not a permission failure.
-  return true;
+  return { status: "ok" };
+}
+
+/**
+ * runAction for callers that only care about permission: false means answer
+ * 403. It hides validation errors, so routes that save bills use runAction.
+ */
+export async function applyAction(
+  surface: Surface,
+  group: Group,
+  form: FormData,
+): Promise<boolean> {
+  return (await runAction(surface, group, form)).status !== "forbidden";
 }
