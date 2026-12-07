@@ -1,6 +1,7 @@
 import { define } from "../../utils.ts";
 import { getGroup } from "../../lib/db.ts";
 import { computeBalances, settle } from "../../lib/settle.ts";
+import type { PersonRef } from "../../lib/types.ts";
 
 /** What the home page may know about a group. No IBAN, no share token. */
 export interface GroupSummary {
@@ -10,7 +11,7 @@ export interface GroupSummary {
   openTransfers: number;
   settledFils: number;
   outstandingFils: number;
-  people: { id: string; name: string }[];
+  people: PersonRef[];
   /** Positive: owed to me. Negative: I owe. Absent when `me` is not set. */
   mineFils?: number;
 }
@@ -42,7 +43,11 @@ async function summarise(
     openTransfers: transfers.length,
     settledFils: sum(group.settlements),
     outstandingFils: sum(transfers),
-    people: group.people.map((p) => ({ id: p.id, name: p.name })),
+    people: group.people.map((p) => ({
+      id: p.id,
+      name: p.name,
+      ...(p.avatar ? { avatar: p.avatar } : {}),
+    })),
     ...(mine ? { mineFils: mine.netFils } : {}),
   };
 }
