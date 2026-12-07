@@ -3,6 +3,7 @@ import { formatAed } from "../lib/money.ts";
 import { initials } from "./initials.ts";
 import { lineLabel, receiptFor, receiptText } from "./receipt.ts";
 import CopyText from "../islands/CopyText.tsx";
+import Avatar from "./Avatar.tsx";
 
 function Row(
   { label, fils, strong }: { label: string; fils: number; strong?: boolean },
@@ -50,7 +51,7 @@ export default function Receipts(
           class="strip-item"
           aria-current={selected ? undefined : "page"}
         >
-          <span class="avatar">All</span>
+          <span class="avatar avatar-40">All</span>
           <span class="strip-name">Everyone</span>
         </a>
         {group.people.map((p) => (
@@ -60,7 +61,14 @@ export default function Receipts(
             class="strip-item"
             aria-current={selected?.id === p.id ? "page" : undefined}
           >
-            <span class="avatar" aria-hidden="true">{short[p.id]}</span>
+            <Avatar
+              id={p.id}
+              name={p.name}
+              avatar={p.avatar}
+              size={40}
+              label={short[p.id]}
+              decorative
+            />
             <span class="strip-name">{p.name}</span>
           </a>
         ))}
@@ -82,9 +90,26 @@ export default function Receipts(
                 }`
                 : "All square";
               return (
-                <a key={p.id} href={href(p.id)} class="card block px-4 py-3">
-                  <Row label={p.name} fils={r.consumedFils} strong />
-                  <p class="mt-1 text-[13px] text-muted">{status}</p>
+                <a key={p.id} href={href(p.id)} class="ticket block px-4 py-3">
+                  <div class="flex items-center gap-3">
+                    <Avatar
+                      id={p.id}
+                      name={p.name}
+                      avatar={p.avatar}
+                      size={40}
+                    />
+                    <div class="min-w-0 flex-1">
+                      <Row label={p.name} fils={r.consumedFils} strong />
+                      <p class="mt-1 text-[13px] text-muted">{status}</p>
+                    </div>
+                    {r.owes.length + r.gets.length === 0 && (
+                      <span class="success-tick" aria-label="All paid up">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                    )}
+                  </div>
                 </a>
               );
             })}
@@ -103,8 +128,23 @@ function PersonReceipt(
 
   return (
     <div class="mt-3 flex flex-col gap-3">
-      <div class="card">
-        <h3 class="px-4 pt-4 text-[19px]">{nameOf(id)}</h3>
+      <div class="ticket px-4 pt-4">
+        <div class="flex items-center gap-3">
+          <Avatar
+            id={id}
+            name={nameOf(id)}
+            avatar={group.people.find((p) => p.id === id)?.avatar}
+            size={40}
+          />
+          <h3 class="text-[19px]">{nameOf(id)}</h3>
+          {r.owes.length + r.gets.length === 0 && (
+            <span class="success-tick ml-auto" aria-label="All paid up">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          )}
+        </div>
         {r.bills.length === 0
           ? (
             <p class="px-4 pt-2 pb-4 text-[15px] text-muted">
@@ -122,7 +162,8 @@ function PersonReceipt(
             </div>
           ))}
 
-        <div class="receipt-block flex flex-col gap-1">
+        <div class="ticket-cut" aria-hidden="true" />
+        <div class="receipt-block flex flex-col gap-1 pb-4">
           <Row label="Total had" fils={r.consumedFils} strong />
           <Row label="Paid for bills" fils={r.paidFils} />
           {r.sentFils ? <Row label="Paid back" fils={r.sentFils} /> : null}
