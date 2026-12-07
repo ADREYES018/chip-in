@@ -40,6 +40,37 @@ Deno.test("no island declares a prop typed as the full Person", async () => {
   }
 });
 
+Deno.test("no island declares an Expense prop", async () => {
+  for (const [path, src] of await readAll(ISLANDS)) {
+    assertEquals(
+      /:\s*Expense(\[\])?\s*[;,}]/.test(src),
+      false,
+      `${path} exposes Expense to an island.`,
+    );
+  }
+});
+
+Deno.test("no island source references server-only claim data or device cookie", async () => {
+  for (const [path, src] of await readAll(ISLANDS)) {
+    assertEquals(
+      /claimHash|createdByHash|chip_in_device/.test(src),
+      false,
+      `${path} references server-only identity data.`,
+    );
+  }
+});
+
+Deno.test("no route or component passes server-only hashes as JSX props", async () => {
+  const sources = [...await readAll(ROUTES), ...await readAll("components")];
+  for (const [path, src] of sources) {
+    assertEquals(
+      /\b(?:claimHash|createdByHash)=/.test(src),
+      false,
+      `${path} passes a server-only hash as a prop.`,
+    );
+  }
+});
+
 Deno.test("no route hands group.people straight to an island", async () => {
   // Server components in components/ render on the server and their props are
   // never serialized, so passing them the full Person is fine. Only islands

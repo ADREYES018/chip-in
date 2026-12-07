@@ -45,12 +45,13 @@ const typed = (e: Event) => (e.target as HTMLInputElement).value;
  * into the page HTML.
  */
 export default function BillForm(
-  { people, postTo, initial, expenseId }: {
+  { people, postTo, initial, expenseId, defaultPaidBy }: {
     people: PersonRef[];
     postTo: string;
     initial?: ExpenseFields;
     /** Set when editing: the whole bill is replaced on save. */
     expenseId?: string;
+    defaultPaidBy?: string;
   },
 ) {
   const ids = people.map((p) => p.id);
@@ -71,7 +72,12 @@ export default function BillForm(
   const [description, setDescription] = useState(initial?.description ?? "");
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
-  const [paidBy, setPaidBy] = useState(initial?.paidBy ?? ids[0] ?? "");
+  const [paidBy, setPaidBy] = useState(
+    initial?.paidBy ||
+      (defaultPaidBy && ids.includes(defaultPaidBy)
+        ? defaultPaidBy
+        : ids[0] ?? ""),
+  );
   const [mode, setMode] = useState<SplitMode>(startMode);
   const [sharedBy, setSharedBy] = useState<string[]>(
     initial && startMode === "equal"
@@ -253,21 +259,36 @@ export default function BillForm(
         </div>
 
         {mode === "equal" && (
-          <div class="mt-3 grid grid-cols-4 gap-2">
-            {people.map((p) => (
+          <>
+            <div class="mt-3 flex items-center justify-between">
+              <span class="text-[13px] font-bold text-muted">
+                {sharedBy.length} of {people.length} selected
+              </span>
               <button
-                key={p.id}
                 type="button"
-                class="tile min-w-0 px-1"
-                aria-pressed={sharedBy.includes(p.id) ? "true" : "false"}
-                onClick={() => setSharedBy(toggle(sharedBy, p.id))}
+                class="btn btn-ghost min-h-[36px] px-2 text-[13px] !text-accent"
+                onClick={() =>
+                  setSharedBy(sharedBy.length === people.length ? [] : ids)}
               >
-                {face(p)}
-                <span class="w-full truncate text-center">{p.name}</span>
-                {CHECK}
+                {sharedBy.length === people.length ? "Clear all" : "Select all"}
               </button>
-            ))}
-          </div>
+            </div>
+            <div class="mt-3 grid grid-cols-4 gap-2">
+              {people.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  class="tile min-w-0 px-1"
+                  aria-pressed={sharedBy.includes(p.id) ? "true" : "false"}
+                  onClick={() => setSharedBy(toggle(sharedBy, p.id))}
+                >
+                  {face(p)}
+                  <span class="w-full truncate text-center">{p.name}</span>
+                  {CHECK}
+                </button>
+              ))}
+            </div>
+          </>
         )}
 
         {weighted && (

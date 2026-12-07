@@ -1,6 +1,8 @@
-import type { Group } from "../lib/types.ts";
+import type { Actor } from "../lib/claim.ts";
+import type { Group, Surface } from "../lib/types.ts";
 import { formatAed } from "../lib/money.ts";
 import { computeBalances, settle } from "../lib/settle.ts";
+import { getRequestViewer } from "../lib/viewer.ts";
 import Balances from "./Balances.tsx";
 import ExpenseList from "./ExpenseList.tsx";
 import SettledList from "./SettledList.tsx";
@@ -39,11 +41,20 @@ export default function BillsPanel(
     );
   }
 
-  const transfers = settle(computeBalances(
+  const viewer = getRequestViewer();
+  const surface: Surface = owner ? "owner" : "share";
+  const actor: Actor = viewer?.actor ?? { deviceHash: null };
+  const actorPersonId: string | null = viewer?.personId ?? null;
+
+  const balances = computeBalances(
     group.people.map((p) => p.id),
     group.expenses,
     group.settlements,
-  ));
+  );
+  const transfers = settle(balances);
+  const myBalance = actorPersonId
+    ? balances.find((b) => b.personId === actorPersonId)?.netFils ?? 0
+    : null;
   const sum = (list: { amountFils: number }[]) =>
     list.reduce((s, x) => s + x.amountFils, 0);
   const open = sum(transfers);
@@ -67,6 +78,17 @@ export default function BillsPanel(
                 ? "1 payment to go"
                 : `${transfers.length} payments to go`}
             </p>
+            {myBalance !== null
+              ? (
+                <p class="mt-2 inline-block rounded-full bg-on-green-strong/10 px-2.5 py-0.5 text-[12px] font-extrabold text-on-green-strong">
+                  {myBalance > 0
+                    ? `You're owed AED ${formatAed(myBalance)}`
+                    : myBalance < 0
+                    ? `You owe AED ${formatAed(-myBalance)}`
+                    : "You're all square"}
+                </p>
+              )
+              : null}
           </div>
           {bills > 0
             ? (
@@ -104,18 +126,30 @@ export default function BillsPanel(
       <h2 class="mt-7 mb-3 text-[19px]">Who owes who</h2>
       <Balances
         group={group}
+        basePath={basePath}
         lookupKey={lookupKey}
         origin={origin}
-        canSettle={owner}
+        surface={surface}
+        actor={actor}
+        actorPersonId={actorPersonId}
         justPaid={justPaid}
       />
-      <SettledList group={group} canUndo={owner} />
+      <SettledList
+        group={group}
+        basePath={basePath}
+        surface={surface}
+        actor={actor}
+        actorPersonId={actorPersonId}
+      />
 
       <h2 class="mt-8 mb-3 text-[19px]">Bills</h2>
       <ExpenseList
         expenses={group.expenses}
         people={group.people}
-        editBase={owner ? `${basePath}/edit` : null}
+        editBase={`${basePath}/edit`}
+        surface={surface}
+        actor={actor}
+        actorPersonId={actorPersonId}
         justBill={justBill}
       />
     </section>

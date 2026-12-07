@@ -17,7 +17,9 @@ export function receiptFor(group: Group, personId: string) {
     const mine = shares.find((s) => s.personId === personId);
     return mine
       ? [{
+        expenseId: expense.id,
         description: expense.description,
+        paidBy: expense.paidBy,
         lines: mine.lines,
         totalFils: mine.totalFils,
       }]
@@ -44,6 +46,20 @@ export function receiptFor(group: Group, personId: string) {
     owes: transfers.filter((t) => t.fromPersonId === personId),
     gets: transfers.filter((t) => t.toPersonId === personId),
   };
+}
+
+export function receiptStatus(
+  r: ReturnType<typeof receiptFor>,
+): "paid" | "unpaid" | "owed" | "none" {
+  if (r.owes.length > 0) return "unpaid";
+  if (r.gets.length > 0) return "owed";
+  if (
+    r.bills.length > 0 || r.paidFils > 0 || r.sentFils > 0 ||
+    r.receivedFils > 0
+  ) {
+    return "paid";
+  }
+  return "none";
 }
 
 export const lineLabel = (line: BreakdownLine) =>

@@ -5,7 +5,11 @@ import { useState } from "preact/hooks";
  * must never hold bank details or the owner link.
  */
 export default function CopyText(
-  { text, label }: { text: string; label: string },
+  { text, label, compact = false }: {
+    text: string;
+    label: string;
+    compact?: boolean;
+  },
 ) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
 
@@ -22,7 +26,13 @@ export default function CopyText(
 
   return (
     <div class="flex flex-col gap-2">
-      <button type="button" class="btn btn-primary" onClick={copy}>
+      <button
+        type="button"
+        class={compact
+          ? "inline-flex min-h-[32px] items-center justify-center self-start rounded-full border border-border bg-transparent px-3 py-1 text-[12px] font-bold text-muted transition-colors hover:bg-canvas hover:text-text"
+          : "btn btn-primary"}
+        onClick={copy}
+      >
         <span aria-live="polite">{state === "done" ? "Copied" : label}</span>
       </button>
       {state === "failed"

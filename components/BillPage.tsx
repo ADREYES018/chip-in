@@ -7,13 +7,15 @@ import BillForm from "../islands/BillForm.tsx";
  * and the redirect back are handled in one place.
  */
 export default function BillPage(
-  { group, basePath, initial, expenseId, error }: {
+  { group, basePath, initial, expenseId, error, defaultPaidBy, isShareEdit }: {
     group: Group;
     basePath: string;
     initial?: ExpenseFields;
     expenseId?: string;
     /** Why the last save was refused. `initial` then holds what was typed. */
     error?: string;
+    defaultPaidBy?: string;
+    isShareEdit?: boolean;
   },
 ) {
   return (
@@ -22,6 +24,14 @@ export default function BillPage(
       <h1 class="mt-1 mb-5 text-[28px] leading-tight">
         {expenseId ? "Edit bill" : "Add bill"}
       </h1>
+
+      {expenseId && isShareEdit
+        ? (
+          <p class="mb-4 text-[13px] font-bold text-muted">
+            You added this bill on this device, so you can fix or delete it.
+          </p>
+        )
+        : null}
 
       {error
         ? (
@@ -51,6 +61,7 @@ export default function BillPage(
             postTo={basePath}
             initial={initial}
             expenseId={expenseId}
+            defaultPaidBy={defaultPaidBy}
           />
         )}
 

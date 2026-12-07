@@ -1,7 +1,20 @@
 import { HttpError } from "fresh";
 import type { Group } from "../../../lib/types.ts";
 import type { ExpenseFields } from "../../../lib/split.ts";
-import { isAllowed, runAction, type Surface } from "../../../lib/actions.ts";
+import {
+  isAllowed,
+  NEEDS_DEVICE_COOKIE,
+  runAction,
+  type Surface,
+} from "../../../lib/actions.ts";
+import {
+  canSettleTransfer,
+  hashDevice,
+  isHttpsRequest,
+  makeDeviceCookieHeader,
+  mintDeviceSecret,
+  resolveActor,
+} from "../../../lib/claim.ts";
 import { formatAed, parseAed } from "../../../lib/money.ts";
 import { computeBalances, settle } from "../../../lib/settle.ts";
 import { fieldsFromForm } from "../../../components/billFields.ts";
@@ -22,6 +35,7 @@ const PEOPLE_ACTIONS = new Set([
   "edit-person",
   "remove-person",
   "set-avatar",
+  "release-claim",
 ]);
 
 /**
@@ -33,12 +47,28 @@ export async function submit(
   group: Group,
   form: FormData,
   base: string,
-): Promise<{ location: string } | Rejection> {
+  req: Request,
+): Promise<{ location: string; setCookie?: string } | Rejection> {
   const action = String(form.get("action") ?? "");
   // Before any validation, so a refused action never hears why it was invalid.
   if (!isAllowed(surface, action)) throw new HttpError(403);
 
-  const back: Tab = PEOPLE_ACTIONS.has(action) ? "people" : "balances";
+  let { actor, secret } = await resolveActor(req, group.id);
+  let setCookie: string | undefined;
+  if (!secret && NEEDS_DEVICE_COOKIE.has(action)) {
+    secret = mintDeviceSecret();
+    actor = { deviceHash: await hashDevice(group.id, secret) };
+    setCookie = makeDeviceCookieHeader(secret, isHttpsRequest(req));
+  }
+  const returnTab = String(form.get("returnTab") ?? "");
+  const back: Tab = action === "claim-person" || action === "unclaim-person"
+    ? (returnTab === "balances" || returnTab === "receipts" ||
+        returnTab === "people"
+      ? returnTab
+      : "balances")
+    : PEOPLE_ACTIONS.has(action)
+    ? "people"
+    : "balances";
   const isBill = action === "add-expense" || action === "edit-expense";
   const reject = (error: string, status = 400): Rejection => ({
     status,
@@ -47,6 +77,14 @@ export async function submit(
   });
 
   if (action === "settle") {
+    if (
+      !canSettleTransfer(
+        surface,
+        group,
+        String(form.get("toPersonId") ?? ""),
+        actor,
+      )
+    ) throw new HttpError(403);
     const typed = form.get("amountAed");
     if (typed !== null) {
       const fils = parseAed(String(typed));
@@ -70,7 +108,7 @@ export async function submit(
     }
   }
 
-  const result = await runAction(surface, group, form);
+  const result = await runAction(surface, group, form, actor);
   if (result.status === "forbidden") throw new HttpError(403);
 
   if (result.status === "invalid") {
@@ -103,5 +141,5 @@ export async function submit(
     // Land on the new bill so its entrance is seen.
     if (isBill) location += `#${result.just.replace(":", "-")}`;
   }
-  return { location };
+  return { location, ...(setCookie ? { setCookie } : {}) };
 }

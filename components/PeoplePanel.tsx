@@ -1,6 +1,8 @@
 import type { Group } from "../lib/types.ts";
 import Avatar from "./Avatar.tsx";
 import AvatarPicker from "../islands/AvatarPicker.tsx";
+import { safeEqual } from "../lib/claim.ts";
+import { getRequestViewer } from "../lib/viewer.ts";
 
 export interface PeoplePanelProps {
   group: Group;
@@ -15,10 +17,13 @@ export interface PeoplePanelProps {
 export default function PeoplePanel(
   { group, basePath, canManage, editId }: PeoplePanelProps,
 ) {
-  const people = group.people.map(({ id, name, avatar }) => ({
+  const viewer = getRequestViewer();
+  const actor = viewer?.actor ?? { deviceHash: null };
+  const people = group.people.map(({ id, name, avatar, claimHash }) => ({
     id,
     name,
     avatar,
+    claimHash,
   }));
   const editing = canManage ? group.people.find((p) => p.id === editId) : null;
 
@@ -40,7 +45,7 @@ export default function PeoplePanel(
               autoComplete="off"
             />
             <p class="mt-1 text-[13px] text-muted">
-              Separate names with commas or new lines.
+              Separate names with spaces, commas, or new lines.
             </p>
           </div>
           <button type="submit" class="btn btn-primary">Add people</button>
@@ -51,19 +56,46 @@ export default function PeoplePanel(
         ? (
           <div class="card p-4">
             <div class="mb-4 flex items-center gap-3">
-              <Avatar
-                id={editing.id}
-                name={editing.name}
-                avatar={editing.avatar}
-                size={96}
-              />
-              <AvatarPicker
-                id={editing.id}
-                name={editing.name}
-                avatar={editing.avatar}
-                basePath={basePath}
-              />
+              <div class="relative shrink-0 rounded-full">
+                <Avatar
+                  id={editing.id}
+                  name={editing.name}
+                  avatar={editing.avatar}
+                  size={96}
+                />
+                <AvatarPicker
+                  id={editing.id}
+                  name={editing.name}
+                  avatar={editing.avatar}
+                  basePath={basePath}
+                  overlay
+                />
+              </div>
+              <div>
+                <p class="text-[17px] font-extrabold">{editing.name}</p>
+                <p class="text-[12px] font-bold text-muted">
+                  Tap face to change
+                </p>
+              </div>
             </div>
+            {editing.claimHash
+              ? (
+                <div class="mb-4 rounded-xl bg-surface p-3 text-[13px] text-muted">
+                  <p>
+                    {safeEqual(editing.claimHash, actor.deviceHash ?? undefined)
+                      ? "Claimed on this device (You)."
+                      : `Claimed on another device. Only that device (or you, as owner) can mark payments to ${editing.name} as paid.`}
+                  </p>
+                  <form method="post" class="mt-2">
+                    <input type="hidden" name="action" value="release-claim" />
+                    <input type="hidden" name="personId" value={editing.id} />
+                    <button type="submit" class="btn btn-secondary w-full">
+                      Reset claim
+                    </button>
+                  </form>
+                </div>
+              )
+              : null}
             <form method="post" class="flex flex-col gap-3">
               <input type="hidden" name="action" value="edit-person" />
               <input type="hidden" name="personId" value={editing.id} />
@@ -134,34 +166,55 @@ export default function PeoplePanel(
                     />
                   )
                   : null}
-                <Avatar
-                  id={p.id}
-                  name={p.name}
-                  avatar={p.avatar}
-                  size={canManage ? 40 : 96}
-                />
-                <span class="max-w-full truncate">{p.name}</span>
                 {canManage
                   ? (
-                    <span class="relative z-10">
+                    <div class="relative z-10 rounded-full">
+                      <Avatar
+                        id={p.id}
+                        name={p.name}
+                        avatar={p.avatar}
+                        size={40}
+                      />
                       <AvatarPicker
                         id={p.id}
                         name={p.name}
                         avatar={p.avatar}
                         basePath={basePath}
-                        compact
+                        overlay
                       />
-                    </span>
+                    </div>
                   )
                   : (
-                    <AvatarPicker
-                      id={p.id}
-                      name={p.name}
-                      avatar={p.avatar}
-                      basePath={basePath}
-                      compact
-                    />
+                    <>
+                      <Avatar
+                        id={p.id}
+                        name={p.name}
+                        avatar={p.avatar}
+                        size={96}
+                      />
+                      <AvatarPicker
+                        id={p.id}
+                        name={p.name}
+                        avatar={p.avatar}
+                        basePath={basePath}
+                        overlay
+                      />
+                    </>
                   )}
+                <span class="max-w-full truncate">{p.name}</span>
+                {safeEqual(p.claimHash, actor.deviceHash ?? undefined)
+                  ? (
+                    <span class="rounded-full bg-green-soft px-2 py-0.5 text-[11px] font-extrabold text-positive">
+                      You
+                    </span>
+                  )
+                  : canManage && p.claimHash
+                  ? (
+                    <span class="rounded-full bg-surface px-2 py-0.5 text-[11px] font-bold text-muted">
+                      Claimed
+                    </span>
+                  )
+                  : null}
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import type { Expense, Group, Person, Settlement } from "./types.ts";
 import { parseNames } from "./names.ts";
+import { safeEqual } from "./claim.ts";
 
 const kv = await Deno.openKv();
 
@@ -96,6 +97,9 @@ export async function updatePerson(
   await putGroup(group);
 }
 
+const ALLOWED_AVATAR_MIMES = new Set(["image/jpeg", "image/webp", "image/png"]);
+const MAX_AVATAR_BYTES = 48 * 1024;
+
 /** Set or clear (null) a person's face. Touches no other field. */
 export async function setAvatar(
   groupId: string,
@@ -110,6 +114,43 @@ export async function setAvatar(
   if (avatar === null) delete person.avatar;
   else person.avatar = avatar;
   await putGroup(group);
+  await kv.delete(["avatar", groupId, personId]);
+}
+
+/** Store a resized custom avatar in KV outside the 64 KiB group record. */
+export async function setCustomAvatar(
+  groupId: string,
+  personId: string,
+  mime: string,
+  bytes: Uint8Array,
+): Promise<boolean> {
+  if (
+    !ALLOWED_AVATAR_MIMES.has(mime) || bytes.byteLength === 0 ||
+    bytes.byteLength > MAX_AVATAR_BYTES
+  ) {
+    return false;
+  }
+  const group = await getGroup(groupId);
+  if (!group) return false;
+  const person = group.people.find((p) => p.id === personId);
+  if (!person) return false;
+  const ver = Date.now().toString(36);
+  await kv.set(["avatar", groupId, personId], { mime, bytes });
+  person.avatar = `/api/${group.shareToken}/avatar?person=${personId}&v=${ver}`;
+  await putGroup(group);
+  return true;
+}
+
+export async function getCustomAvatar(
+  groupId: string,
+  personId: string,
+): Promise<{ mime: string; bytes: Uint8Array } | null> {
+  const entry = await kv.get<{ mime: string; bytes: Uint8Array }>([
+    "avatar",
+    groupId,
+    personId,
+  ]);
+  return entry.value ?? null;
 }
 
 /**
@@ -131,11 +172,17 @@ export async function removePerson(
 export async function addExpense(
   groupId: string,
   expense: Omit<Expense, "id" | "createdAt">,
+  createdByHash?: string,
 ): Promise<string | null> {
   const group = await getGroup(groupId);
   if (!group) return null;
   const id = shortId();
-  group.expenses.push({ ...expense, id, createdAt: Date.now() });
+  group.expenses.push({
+    ...expense,
+    id,
+    createdAt: Date.now(),
+    ...(createdByHash ? { createdByHash } : {}),
+  });
   await putGroup(group);
   return id;
 }
@@ -153,8 +200,13 @@ export async function updateExpense(
   if (!group) return false;
   const i = group.expenses.findIndex((e) => e.id === expenseId);
   if (i === -1) return false;
-  const { id, createdAt } = group.expenses[i];
-  group.expenses[i] = { ...expense, id, createdAt };
+  const { id, createdAt, createdByHash } = group.expenses[i];
+  group.expenses[i] = {
+    ...expense,
+    id,
+    createdAt,
+    ...(createdByHash !== undefined ? { createdByHash } : {}),
+  };
   await putGroup(group);
   return true;
 }
@@ -162,15 +214,78 @@ export async function updateExpense(
 export async function addSettlement(
   groupId: string,
   settlement: Omit<Settlement, "id" | "createdAt">,
-): Promise<void> {
+): Promise<string | null> {
   const group = await getGroup(groupId);
-  if (!group) return;
+  if (!group) return null;
+  const id = shortId();
   group.settlements.push({
     ...settlement,
-    id: shortId(),
+    id,
     createdAt: Date.now(),
   });
   await putGroup(group);
+  return id;
+}
+
+export async function claimPerson(
+  groupId: string,
+  personId: string,
+  deviceHash: string,
+  allowOverride = true,
+): Promise<boolean> {
+  const key = ["group", groupId];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const entry = await kv.get<Group>(key);
+    if (!entry.value) return false;
+    const group: Group = {
+      ...entry.value,
+      settlements: entry.value.settlements ?? [],
+    };
+    const person = group.people.find((p) => p.id === personId);
+    if (!person) return false;
+    if (
+      !allowOverride && person.claimHash &&
+      !safeEqual(person.claimHash, deviceHash)
+    ) {
+      return false;
+    }
+    for (const other of group.people) {
+      if (other !== person && safeEqual(other.claimHash, deviceHash)) {
+        delete other.claimHash;
+      }
+    }
+    person.claimHash = deviceHash;
+    const res = await kv.atomic().check(entry).set(key, group).commit();
+    if (res.ok) return true;
+  }
+  return false;
+}
+
+export async function unclaimPerson(
+  groupId: string,
+  personId: string,
+  deviceHash: string,
+): Promise<boolean> {
+  const group = await getGroup(groupId);
+  if (!group) return false;
+  const person = group.people.find((p) => p.id === personId);
+  if (!person || !safeEqual(person.claimHash, deviceHash)) return false;
+  delete person.claimHash;
+  await putGroup(group);
+  return true;
+}
+
+export async function releaseClaim(
+  groupId: string,
+  personId: string,
+): Promise<boolean> {
+  const group = await getGroup(groupId);
+  if (!group) return false;
+  const person = group.people.find((p) => p.id === personId);
+  if (!person) return false;
+  delete person.claimHash;
+  await putGroup(group);
+  return true;
 }
 
 export async function removeSettlement(

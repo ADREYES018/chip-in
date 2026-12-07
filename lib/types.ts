@@ -1,3 +1,5 @@
+export type Surface = "owner" | "share";
+
 export interface Person {
   id: string;
   name: string;
@@ -5,6 +7,8 @@ export interface Person {
   accountName: string | null;
   /** Preset face "01".."96" (lib/avatars.ts). Absent means show initials. */
   avatar?: string;
+  /** Server-only 32-char hex per-group device hash. Never send to islands/HTML. */
+  claimHash?: string;
 }
 
 import type { Category } from "./categories.ts";
@@ -45,6 +49,8 @@ export interface Expense {
   /** Per person id: basis points (percent), share count, or fils (exact). */
   weights?: Record<string, number>;
   adjustments?: Adjustment[];
+  /** Server-only 32-char hex per-group device hash of who created this bill. */
+  createdByHash?: string;
   /** Absent when none was picked. */
   category?: Category;
   createdAt: number;

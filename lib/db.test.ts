@@ -8,7 +8,7 @@ Object.defineProperty(Deno, "openKv", {
   configurable: true,
   value: () => openKv(":memory:"),
 });
-const { createGroup, getGroup } = await import("./db.ts");
+const { addExpense, createGroup, getGroup } = await import("./db.ts");
 const { applyAction, runAction } = await import("./actions.ts");
 Object.defineProperty(Deno, "openKv", original);
 
@@ -175,15 +175,165 @@ Deno.test({
     assertEquals(await run("owner", { ...settle, amountFils: "0" }), {
       status: "ok",
     });
-    assertEquals(await run("owner", settle), {
-      status: "ok",
-      just: `paid:${gerald.id}-${ina.id}`,
-    });
+    const paid = await run("owner", settle);
+    assertEquals(paid.status, "ok");
+    assertEquals(
+      paid.status === "ok" ? paid.just : undefined,
+      `paid:${(await read()).settlements[0].id}`,
+    );
 
     // The boolean wrapper the current routes use still refuses.
     assertEquals(
       await applyAction("share", await read(), form(settle)),
       false,
+    );
+  },
+});
+
+Deno.test({
+  name: "share claims restrict settlements and owner can override and release",
+  sanitizeResources: false,
+  fn: async () => {
+    const { id } = await createGroup("Trip", ["Ina", "Ben"]);
+    const read = async () => (await getGroup(id))!;
+    const [a, b] = (await read()).people;
+    const actorA = { deviceHash: "a".repeat(32) };
+    const actorB = { deviceHash: "b".repeat(32) };
+    let readGroup = await read();
+    const run = (
+      surface: "owner" | "share",
+      fields: Record<string, string>,
+      actor = actorA,
+    ) => runAction(surface, readGroup, form(fields), actor);
+
+    assertEquals(
+      await run("share", { action: "claim-person", personId: a.id }),
+      { status: "ok" },
+    );
+    readGroup = await read();
+    assertEquals(
+      await run("share", { action: "claim-person", personId: a.id }, actorB),
+      { status: "forbidden" },
+    );
+    const settleA = {
+      action: "settle",
+      fromPersonId: b.id,
+      toPersonId: a.id,
+      amountFils: "500",
+    };
+    const paidA = await run("share", settleA);
+    assertEquals(paidA.status, "ok");
+    assertEquals(
+      paidA.status === "ok" ? paidA.just : undefined,
+      `paid:${(await read()).settlements[0].id}`,
+    );
+    readGroup = await read();
+    assertEquals(await run("share", { ...settleA, toPersonId: b.id }), {
+      status: "forbidden",
+    });
+    const settlementId = readGroup.settlements[0].id;
+    assertEquals(
+      await run("share", { action: "unsettle", settlementId }, actorB),
+      { status: "forbidden" },
+    );
+    assertEquals(await run("share", { action: "unsettle", settlementId }), {
+      status: "ok",
+    });
+    assertEquals((await read()).settlements.length, 0);
+
+    readGroup = await read();
+    assertEquals(
+      await run("owner", { action: "claim-person", personId: a.id }, actorB),
+      { status: "ok" },
+    );
+    readGroup = await read();
+    assertEquals(
+      await run("owner", { action: "release-claim", personId: a.id }),
+      { status: "ok" },
+    );
+    assertEquals(
+      (await read()).people.find((p) => p.id === a.id)?.claimHash,
+      undefined,
+    );
+  },
+});
+
+Deno.test({
+  name: "share users may edit and delete only bills created by their device",
+  sanitizeResources: false,
+  fn: async () => {
+    const { id } = await createGroup("Trip", ["Ina", "Ben"]);
+    const read = async () => (await getGroup(id))!;
+    const [a, b] = (await read()).people;
+    const actorA = { deviceHash: "a".repeat(32) };
+    const actorB = { deviceHash: "b".repeat(32) };
+    const fields = {
+      description: "Dinner",
+      amount: "20",
+      paidBy: a.id,
+      sharedBy: `${a.id},${b.id}`,
+    };
+    const add = await runAction(
+      "share",
+      await read(),
+      form({ ...fields, action: "add-expense" }),
+      actorA,
+    );
+    assertEquals(add.status, "ok");
+    const bill = (await read()).expenses[0];
+    assertEquals(bill.createdByHash, actorA.deviceHash);
+    const edit = {
+      ...fields,
+      action: "edit-expense",
+      expenseId: bill.id,
+      amount: "30",
+    };
+    assertEquals(await runAction("share", await read(), form(edit), actorA), {
+      status: "ok",
+      just: `bill:${bill.id}`,
+    });
+    assertEquals((await read()).expenses[0].createdByHash, actorA.deviceHash);
+    assertEquals(await runAction("share", await read(), form(edit), actorB), {
+      status: "forbidden",
+    });
+    assertEquals(
+      await runAction(
+        "share",
+        await read(),
+        form({ action: "remove-expense", expenseId: bill.id }),
+        actorB,
+      ),
+      { status: "forbidden" },
+    );
+    assertEquals(
+      await runAction(
+        "share",
+        await read(),
+        form({ action: "remove-expense", expenseId: bill.id }),
+        actorA,
+      ),
+      { status: "ok" },
+    );
+
+    const legacy = await addExpense(id, {
+      description: "Legacy",
+      amountFils: 1000,
+      paidBy: a.id,
+      sharedBy: [a.id],
+    });
+    const legacyEdit = {
+      ...fields,
+      action: "edit-expense",
+      expenseId: legacy ?? "",
+      amount: "25",
+    };
+    assertEquals(
+      await runAction("share", await read(), form(legacyEdit), actorA),
+      { status: "forbidden" },
+    );
+    assertEquals(
+      (await runAction("owner", await read(), form(legacyEdit))).status,
+      "ok",
     );
   },
 });

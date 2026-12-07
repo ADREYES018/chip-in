@@ -226,6 +226,10 @@ Deno.test("names are split, trimmed, capped and deduped", () => {
     parseNames(` Ina, gerald\nINA,,\n${"x".repeat(50)}`, ["Gerald"]),
     ["Ina", "x".repeat(40)],
   );
+  assertEquals(
+    parseNames("Adriel Maya, Sam\nLeo"),
+    ["Adriel", "Maya", "Sam", "Leo"],
+  );
 });
 
 Deno.test("share surface is refused add-people", async () => {

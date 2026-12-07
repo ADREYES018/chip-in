@@ -1,16 +1,13 @@
-import type { Group } from "./types.ts";
+import type { Group, Surface } from "./types.ts";
+export type { Surface } from "./types.ts";
+import type { Actor } from "./claim.ts";
 import {
-  addExpense,
-  addPeople,
-  addPerson,
-  addSettlement,
-  removeExpense,
-  removePerson,
-  removeSettlement,
-  setAvatar,
-  updateExpense,
-  updatePerson,
-} from "./db.ts";
+  canClaimPerson,
+  canEditExpense,
+  canSettleTransfer,
+  canUnsettle,
+  safeEqual,
+} from "./claim.ts";
 import { parseExpense } from "./split.ts";
 import { isAvatarId } from "./avatars.ts";
 import { looksLikeIban, normalizeIban } from "./iban.ts";
@@ -19,11 +16,9 @@ import { looksLikeIban, normalizeIban } from "./iban.ts";
  * Which surface a request arrived through.
  *
  * "owner" is the private /g/<id> link, "share" the /s/<token> one. The share
- * link is deliberately not read-only any more: people can log an expense they
- * paid for and pick a face. Everything destructive stays with the owner.
+ * link allows visitors to manage their own bills and settle payments due to
+ * their claimed person. Person management remains owner-only.
  */
-export type Surface = "owner" | "share";
-
 /**
  * The only actions a share-link visitor may perform.
  *
@@ -31,9 +26,21 @@ export type Surface = "owner" | "share";
  * the share surface until someone deliberately adds it here. Getting that
  * default backwards is how a delete ends up reachable by anyone with the link.
  */
-// set-avatar is cosmetic and reversible: it writes one preset id and nothing
-// else on the person, so a link holder choosing faces is acceptable.
-const SHARE_ALLOWED = new Set(["add-expense", "set-avatar"]);
+const SHARE_ALLOWED = new Set([
+  "add-expense",
+  "edit-expense",
+  "remove-expense",
+  "settle",
+  "unsettle",
+  "set-avatar",
+  "claim-person",
+  "unclaim-person",
+]);
+
+export const NEEDS_DEVICE_COOKIE: ReadonlySet<string> = new Set([
+  "add-expense",
+  "claim-person",
+]);
 
 export function isAllowed(surface: Surface, action: string): boolean {
   return surface === "owner" || SHARE_ALLOWED.has(action);
@@ -46,7 +53,7 @@ export type ActionResult =
   | { status: "invalid"; error: string }
   /**
    * Done, or nothing to do. `just` is set only when something was stored:
-   * "bill:<expenseId>" or "paid:<fromPersonId>-<toPersonId>", for ?just=.
+   * "bill:<expenseId>" or "paid:<settlementId>", for ?just=.
    */
   | { status: "ok"; just?: string };
 
@@ -60,11 +67,37 @@ export async function runAction(
   surface: Surface,
   group: Group,
   form: FormData,
+  actor: Actor = { deviceHash: null },
 ): Promise<ActionResult> {
   const action = String(form.get("action") ?? "");
   if (!isAllowed(surface, action)) return { status: "forbidden" };
 
+  const {
+    addExpense,
+    addPeople,
+    addPerson,
+    addSettlement,
+    claimPerson,
+    releaseClaim,
+    removeExpense,
+    removePerson,
+    removeSettlement,
+    setAvatar,
+    setCustomAvatar,
+    unclaimPerson,
+    updateExpense,
+    updatePerson,
+  } = await import("./db.ts");
   const id = group.id;
+
+  if (action === "edit-expense" && surface === "share") {
+    const existing = group.expenses.find((e) =>
+      e.id === String(form.get("expenseId") ?? "")
+    );
+    if (!existing || !canEditExpense("share", existing, actor)) {
+      return { status: "forbidden" };
+    }
+  }
 
   if (action === "add-expense" || action === "edit-expense") {
     const field = (name: string) => String(form.get(name) ?? "");
@@ -87,7 +120,7 @@ export async function runAction(
       return { status: "invalid", error: expense };
     }
     const saved = action === "add-expense"
-      ? await addExpense(id, expense)
+      ? await addExpense(id, expense, actor.deviceHash ?? undefined)
       : await updateExpense(id, field("expenseId"), expense) &&
         field("expenseId");
     return saved ? { status: "ok", just: `bill:${saved}` } : { status: "ok" };
@@ -96,8 +129,27 @@ export async function runAction(
   if (action === "set-avatar") {
     const personId = String(form.get("personId") ?? "");
     const avatar = String(form.get("avatar") ?? "");
+    const avatarData = String(form.get("avatarData") ?? "");
     if (!group.people.some((p) => p.id === personId)) {
       return { status: "invalid", error: "That person is not in this group." };
+    }
+    if (avatarData) {
+      const match = /^data:(image\/(?:jpeg|webp|png));base64,([A-Za-z0-9+/=]+)$/
+        .exec(avatarData);
+      if (!match) {
+        return { status: "invalid", error: "Unsupported photo format." };
+      }
+      const bin = atob(match[2]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const saved = await setCustomAvatar(id, personId, match[1], bytes);
+      if (!saved) {
+        return {
+          status: "invalid",
+          error: "Photo is too large. Pick a smaller image.",
+        };
+      }
+      return { status: "ok" };
     }
     if (avatar !== "" && !isAvatarId(avatar)) {
       return { status: "invalid", error: "Unknown avatar." };
@@ -159,7 +211,14 @@ export async function runAction(
   }
 
   if (action === "remove-expense") {
-    await removeExpense(id, String(form.get("expenseId") ?? ""));
+    const expenseId = String(form.get("expenseId") ?? "");
+    if (surface === "share") {
+      const existing = group.expenses.find((e) => e.id === expenseId);
+      if (!existing || !canEditExpense("share", existing, actor)) {
+        return { status: "forbidden" };
+      }
+    }
+    await removeExpense(id, expenseId);
     return { status: "ok" };
   }
 
@@ -167,6 +226,9 @@ export async function runAction(
     const fromPersonId = String(form.get("fromPersonId") ?? "");
     const toPersonId = String(form.get("toPersonId") ?? "");
     const amountFils = Number(form.get("amountFils") ?? "");
+    if (!canSettleTransfer(surface, group, toPersonId, actor)) {
+      return { status: "forbidden" };
+    }
 
     const known = new Set(group.people.map((p) => p.id));
     if (
@@ -176,14 +238,62 @@ export async function runAction(
       Number.isSafeInteger(amountFils) &&
       amountFils > 0
     ) {
-      await addSettlement(id, { fromPersonId, toPersonId, amountFils });
-      return { status: "ok", just: `paid:${fromPersonId}-${toPersonId}` };
+      const settlementId = await addSettlement(id, {
+        fromPersonId,
+        toPersonId,
+        amountFils,
+      });
+      return settlementId
+        ? { status: "ok", just: `paid:${settlementId}` }
+        : { status: "ok" };
     }
     return { status: "ok" };
   }
 
   if (action === "unsettle") {
-    await removeSettlement(id, String(form.get("settlementId") ?? ""));
+    const settlementId = String(form.get("settlementId") ?? "");
+    if (surface === "share") {
+      const existing = group.settlements.find((s) => s.id === settlementId);
+      if (!existing || !canUnsettle("share", group, existing, actor)) {
+        return { status: "forbidden" };
+      }
+    }
+    await removeSettlement(id, settlementId);
+    return { status: "ok" };
+  }
+
+  if (action === "claim-person") {
+    const personId = String(form.get("personId") ?? "");
+    if (!actor.deviceHash) return { status: "forbidden" };
+    const person = group.people.find((p) => p.id === personId);
+    if (!person) {
+      return { status: "invalid", error: "That person is not in this group." };
+    }
+    if (!canClaimPerson(surface, person, actor)) return { status: "forbidden" };
+    const claimed = await claimPerson(
+      id,
+      personId,
+      actor.deviceHash,
+      surface === "owner",
+    );
+    if (!claimed) return { status: "forbidden" };
+    return { status: "ok" };
+  }
+
+  if (action === "unclaim-person") {
+    const personId = String(form.get("personId") ?? "");
+    if (!actor.deviceHash) return { status: "forbidden" };
+    const person = group.people.find((p) => p.id === personId);
+    if (
+      surface === "share" &&
+      (!person || !safeEqual(person.claimHash, actor.deviceHash))
+    ) return { status: "forbidden" };
+    await unclaimPerson(id, personId, actor.deviceHash);
+    return { status: "ok" };
+  }
+
+  if (action === "release-claim") {
+    await releaseClaim(id, String(form.get("personId") ?? ""));
     return { status: "ok" };
   }
 
@@ -199,6 +309,7 @@ export async function applyAction(
   surface: Surface,
   group: Group,
   form: FormData,
+  actor: Actor = { deviceHash: null },
 ): Promise<boolean> {
-  return (await runAction(surface, group, form)).status !== "forbidden";
+  return (await runAction(surface, group, form, actor)).status !== "forbidden";
 }

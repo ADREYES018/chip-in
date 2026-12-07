@@ -1,4 +1,5 @@
-import type { Expense, Person } from "../lib/types.ts";
+import { type Actor, canEditExpense } from "../lib/claim.ts";
+import type { Expense, Person, Surface } from "../lib/types.ts";
 import { formatAed } from "../lib/money.ts";
 import { breakdown } from "../lib/split.ts";
 import type { Category } from "../lib/categories.ts";
@@ -19,11 +20,22 @@ const TINT: Record<Category, string> = {
 };
 
 export default function ExpenseList(
-  { expenses, people, editBase, justBill }: {
+  {
+    expenses,
+    people,
+    editBase,
+    surface = "owner",
+    actor = { deviceHash: null },
+    actorPersonId = null,
+    justBill,
+  }: {
     expenses: Expense[];
     people: Person[];
-    /** Null on the share link: no editing there. */
+    /** Null on the share link when editing is disabled. */
     editBase: string | null;
+    surface?: Surface;
+    actor?: Actor;
+    actorPersonId?: string | null;
     justBill?: string;
   },
 ) {
@@ -45,6 +57,11 @@ export default function ExpenseList(
     <div class="flex flex-col gap-3">
       {expenses.slice().reverse().map((e) => {
         const shares = breakdown(e, people.map((p) => p.id));
+        const editable = editBase !== null &&
+          canEditExpense(surface, e, actor);
+        const myShare = actorPersonId
+          ? shares.find((s) => s.personId === actorPersonId)
+          : undefined;
 
         return (
           <details
@@ -76,6 +93,32 @@ export default function ExpenseList(
                     {nameOf(e.paidBy)} paid · split {shares.length}{" "}
                     {shares.length === 1 ? "way" : "ways"}
                   </p>
+                  {(actorPersonId || (surface === "share" && editable))
+                    ? (
+                      <div class="mb-2 flex flex-wrap items-center gap-2 text-[12px]">
+                        {actorPersonId
+                          ? myShare
+                            ? (
+                              <span class="mono font-extrabold text-accent">
+                                Your share: AED {formatAed(myShare.totalFils)}
+                              </span>
+                            )
+                            : (
+                              <span class="font-bold text-muted">
+                                Not in this bill
+                              </span>
+                            )
+                          : null}
+                        {surface === "share" && editable
+                          ? (
+                            <span class="rounded-full bg-green-soft px-2 py-0.5 text-[11px] font-extrabold text-positive">
+                              Your bill
+                            </span>
+                          )
+                          : null}
+                      </div>
+                    )
+                    : null}
                   <AvatarStack
                     people={shares.flatMap((s) => personOf(s.personId) ?? [])}
                     max={6}
@@ -110,7 +153,7 @@ export default function ExpenseList(
                 ))}
               </div>
 
-              {editBase
+              {editable
                 ? (
                   <a
                     href={`${editBase}/${e.id}`}
