@@ -34,7 +34,7 @@ export default function Balances(
         <p class="text-[19px] font-extrabold">All square</p>
         <p class="mt-1 text-[15px] text-muted">
           {group.expenses.length === 0
-            ? "No expenses yet."
+            ? "No bills yet."
             : "Nobody owes anybody."}
         </p>
       </div>
@@ -98,24 +98,12 @@ export default function Balances(
                         />
                         <button
                           type="submit"
-                          class="icon-btn !border-positive !text-positive"
-                          aria-label={`Mark ${
+                          class="btn btn-secondary !px-3 !text-[13px] !text-positive"
+                          aria-label={`Mark paid: ${
                             nameOf(t.fromPersonId)
-                          } as having paid ${nameOf(t.toPersonId)}`}
-                          title="Mark as paid"
+                          } to ${nameOf(t.toPersonId)}`}
                         >
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="3"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
+                          Mark paid
                         </button>
                       </form>
                     )

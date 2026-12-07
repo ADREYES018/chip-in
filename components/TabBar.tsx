@@ -1,8 +1,8 @@
-export type Tab = "balances" | "expenses" | "people";
+export type Tab = "balances" | "receipts" | "people";
 
 const LABELS: Record<Tab, string> = {
-  balances: "Owed",
-  expenses: "Expenses",
+  balances: "Bills",
+  receipts: "Receipts",
   people: "People",
 };
 
@@ -27,7 +27,7 @@ function TabIcon({ tab }: { tab: Tab }) {
           <path d="M8.8 8.8 11.2 11.2" />
         </svg>
       );
-    case "expenses":
+    case "receipts":
       return (
         <svg
           width="20"
@@ -83,6 +83,7 @@ export default function TabBar(
           key={tab}
           href={`${basePath}?tab=${tab}`}
           class={`tab ${tab === active ? "tab-on" : ""}`}
+          aria-current={tab === active ? "page" : undefined}
         >
           <TabIcon tab={tab} />
           <span>{LABELS[tab]}</span>
