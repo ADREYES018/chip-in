@@ -1,7 +1,7 @@
 import { useEffect } from "preact/hooks";
 
 const KEY = "chip-in.groups";
-const LIMIT = 20;
+const LIMIT = 30; // matches the cap in /api/summary
 
 /**
  * Records this group on the device so the home page can link back to it.

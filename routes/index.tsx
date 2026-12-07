@@ -1,61 +1,49 @@
 import { page } from "fresh";
 import { define } from "../utils.ts";
 import { createGroup } from "../lib/db.ts";
+import { parseNames } from "../lib/names.ts";
 import Logo from "../components/Logo.tsx";
-import RecentGroups from "../islands/RecentGroups.tsx";
+import Home from "../islands/Home.tsx";
+
+// A whole group is one KV value, so keep the starting list bounded.
+const MAX_PEOPLE = 50;
 
 export const handler = define.handlers({
   GET(ctx) {
     ctx.state.title = "Split a bill";
-    return page();
+    return page({ error: undefined, names: "" });
   },
   async POST(ctx) {
     const form = await ctx.req.formData();
     const name = String(form.get("name") ?? "").trim();
+    const raw = String(form.get("names") ?? "").slice(0, 1000);
     if (name === "") {
       ctx.state.title = "Split a bill";
-      return page({ error: "Give the group a name." });
+      return page({ error: "Give the group a name.", names: raw });
     }
-    const group = await createGroup(name.slice(0, 60));
+    const names = parseNames(raw).slice(0, MAX_PEOPLE);
+    const group = await createGroup(name.slice(0, 60), names);
+    const next = names.length > 0 ? "/add" : "?tab=people";
     return new Response(null, {
       status: 303,
-      headers: { Location: `/g/${group.id}` },
+      headers: { Location: `/g/${group.id}${next}` },
     });
   },
 });
 
-export default define.page<typeof handler>(function Home({ data }) {
+export default define.page<typeof handler>(function HomePage({ data }) {
   return (
-    <main class="mx-auto flex min-h-screen w-full max-w-[480px] flex-col justify-center px-5 py-16">
-      <h1>
-        <Logo block />
-      </h1>
-      <p class="mt-3 text-[17px] text-muted">
-        Track who paid for what. We work out who owes who.
-      </p>
+    <main class="mx-auto min-h-screen w-full max-w-[480px] px-5 py-8">
+      <header class="flex min-h-11 items-center justify-between gap-3">
+        <h1>
+          <Logo height={36} />
+        </h1>
+        <a href="#new" class="btn btn-secondary min-h-11 !text-[13px]">
+          New group
+        </a>
+      </header>
 
-      <div class="mt-8">
-        <RecentGroups />
-      </div>
-
-      <form method="post" class="flex flex-col gap-3">
-        <div>
-          <label class="label" for="name">Group name</label>
-          <input
-            id="name"
-            name="name"
-            class="input"
-            placeholder="Weekend trip"
-            maxLength={60}
-            required
-            autoComplete="off"
-          />
-        </div>
-        {data?.error
-          ? <p class="text-[13px] font-bold text-negative">{data.error}</p>
-          : null}
-        <button type="submit" class="btn btn-primary">Create group</button>
-      </form>
+      <Home error={data.error} initialNames={data.names} />
 
       <p class="mt-6 text-[13px] leading-relaxed text-muted">
         No sign-up. Groups you open are remembered on this device only, so keep
